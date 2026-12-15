@@ -1,7 +1,25 @@
-export default function Home() {
+import { LetterlineApp } from "@/components/letterline-app";
+import { getLocalDateString } from "@/engine/generator";
+import { getServerSession } from "@/lib/auth/server";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const session = await getServerSession();
+  const initialDateStr = getLocalDateString(new Date());
+
   return (
-    <main className="flex flex-1 items-center justify-center p-8">
-      <p className="text-slate-500">This app is being built.</p>
-    </main>
+    <LetterlineApp
+      initialDateStr={initialDateStr}
+      sessionUser={
+        session
+          ? {
+              id: session.user.id,
+              email: session.user.email,
+              name: session.user.name,
+            }
+          : null
+      }
+    />
   );
 }

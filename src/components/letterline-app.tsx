@@ -1,0 +1,833 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Calendar,
+  HelpCircle,
+  Lightbulb,
+  Redo2,
+  RotateCcw,
+  Sparkles,
+  Trophy,
+  Undo2,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import {
+  analyzeHint,
+  applyHintAction,
+  cellKey,
+  computeDualEndTray,
+  computeRimStatuses,
+  coordKey,
+  edgeKey,
+  getActiveCellSet,
+  getDailyPuzzle,
+  getLocalDateString,
+  getUnlimitedPuzzle,
+  isPuzzleSolved,
+  TIER_CONFIG,
+  TIER_ORDER,
+  type Coord,
+  type HintResult,
+  type PlayerState,
+  type Puzzle,
+  type Tier,
+} from "@/engine";
+import { LetterlineBoard } from "@/components/letterline-board";
+import { PhraseTray } from "@/components/phrase-tray";
+import {
+  ArchiveDrawer,
+  HelpDrawer,
+  StatsDrawer,
+  VictorySheet,
+  type SessionUserInfo,
+} from "@/components/modals";
+import type { SolveRecord } from "@/lib/letterline-db";
+import { computeMetaStats, formatDuration } from "@/lib/meta";
+import { soundEngine } from "@/lib/sound";
+import {
+  loadBoardState,
+  loadPrefs,
+  loadSolves,
+  mergeSolves,
+  saveBoardState,
+  savePrefs,
+  saveSolves,
+  type ThemeMode,
+} from "@/lib/storage";
+
+interface LetterlineAppProps {
+  initialDateStr: string;
+  sessionUser: SessionUserInfo | null;
+}
+
+const EMPTY_STATE: PlayerState = { edges: [], crossed: [] };
+
+export function LetterlineApp({
+  initialDateStr,
+  sessionUser,
+}: LetterlineAppProps) {
+  const [todayDateStr, setTodayDateStr] = useState(initialDateStr);
+  const [puzzle, setPuzzle] = useState<Puzzle>(() =>
+    getDailyPuzzle(initialDateStr, "warmup", "daily"),
+  );
+  const [state, setState] = useState<PlayerState>(EMPTY_STATE);
+  const [history, setHistory] = useState<PlayerState[]>([]);
+  const [future, setFuture] = useState<PlayerState[]>([]);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [solved, setSolved] = useState(false);
+
+  const [activeHint, setActiveHint] = useState<HintResult | null>(null);
+  const [aiClue, setAiClue] = useState<{
+    text?: string;
+    error?: string;
+    loading: boolean;
+  }>({ loading: false });
+  const [shakeKey, setShakeKey] = useState(0);
+
+  const [solves, setSolves] = useState<SolveRecord[]>([]);
+  const [syncStatus, setSyncStatus] = useState<
+    "idle" | "syncing" | "synced" | "offline"
+  >("idle");
+
+  const [theme, setTheme] = useState<ThemeMode>("light");
+  const [muted, setMuted] = useState(false);
+  const [tipDismissed, setTipDismissed] = useState(false);
+
+  const [modal, setModal] = useState<
+    "none" | "victory" | "archive" | "stats" | "help"
+  >("none");
+
+  const hydratedRef = useRef(false);
+
+  // Sync local calendar date on mount + load prefs & local solves
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const localToday = getLocalDateString(new Date());
+      setTodayDateStr(localToday);
+
+      const prefs = loadPrefs();
+      setTheme(prefs.theme);
+      setMuted(prefs.muted);
+      setTipDismissed(prefs.tipDismissed);
+      soundEngine.setMuted(prefs.muted);
+      document.documentElement.setAttribute("data-theme", prefs.theme);
+
+      const localSolves = loadSolves();
+      setSolves(localSolves);
+
+      // Load today's warm-up puzzle & restore in-progress state if present
+      const initialPuzzle =
+        localToday !== initialDateStr
+          ? getDailyPuzzle(localToday, "warmup", "daily")
+          : puzzle;
+      if (localToday !== initialDateStr) {
+        setPuzzle(initialPuzzle);
+      }
+
+      const saved = loadBoardState(initialPuzzle.id);
+      if (saved) {
+        setState(saved.state);
+        setElapsedSeconds(saved.elapsedSeconds);
+        setHintsUsed(saved.hintsUsed);
+        setSolved(saved.solved);
+      }
+      hydratedRef.current = true;
+
+      // Optional bidirectional cloud sync when signed in
+      if (sessionUser) {
+        setSyncStatus("syncing");
+        void fetch("/api/progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ solves: localSolves }),
+        })
+          .then((r) => r.json())
+          .then((data: { synced?: boolean; solves?: SolveRecord[] }) => {
+            if (cancelled) return;
+            if (data.synced && Array.isArray(data.solves)) {
+              const merged = mergeSolves(localSolves, data.solves);
+              setSolves(merged);
+              saveSolves(merged);
+              setSyncStatus("synced");
+            } else {
+              setSyncStatus("offline");
+            }
+          })
+          .catch(() => {
+            if (!cancelled) setSyncStatus("offline");
+          });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Apply theme attribute whenever it changes
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    if (hydratedRef.current) {
+      savePrefs({ theme, muted, tipDismissed });
+    }
+  }, [theme, muted, tipDismissed]);
+
+  // Solve timer (ticks only while actively playing & not solved)
+  useEffect(() => {
+    if (solved) return;
+    const id = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [solved, puzzle.id]);
+
+  // Auto-save in-progress board state on every move
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    saveBoardState(puzzle.id, {
+      state,
+      elapsedSeconds,
+      hintsUsed,
+      solved,
+      updatedAt: Date.now(),
+    });
+  }, [puzzle.id, state, elapsedSeconds, hintsUsed, solved]);
+
+  const loadPuzzle = useCallback((nextPuzzle: Puzzle) => {
+    setPuzzle(nextPuzzle);
+    setActiveHint(null);
+    setAiClue({ loading: false });
+    setHistory([]);
+    setFuture([]);
+    setModal("none");
+
+    const saved = loadBoardState(nextPuzzle.id);
+    if (saved) {
+      setState(saved.state);
+      setElapsedSeconds(saved.elapsedSeconds);
+      setHintsUsed(saved.hintsUsed);
+      setSolved(saved.solved);
+    } else {
+      setState(EMPTY_STATE);
+      setElapsedSeconds(0);
+      setHintsUsed(0);
+      setSolved(false);
+    }
+  }, []);
+
+  const rimStatuses = useMemo(
+    () => computeRimStatuses(puzzle, state),
+    [puzzle, state],
+  );
+  const tray = useMemo(
+    () => computeDualEndTray(puzzle, state.edges),
+    [puzzle, state.edges],
+  );
+  const meta = useMemo(
+    () => computeMetaStats(solves, todayDateStr),
+    [solves, todayDateStr],
+  );
+
+  const recordVictory = useCallback(
+    (finalSeconds: number, finalHints: number) => {
+      const record: SolveRecord = {
+        puzzleId: puzzle.id,
+        mode: puzzle.mode,
+        dateStr: puzzle.dateStr ?? null,
+        tier: puzzle.tier,
+        solveSeconds: finalSeconds,
+        hintsUsed: finalHints,
+        solvedAt: new Date().toISOString(),
+      };
+      setSolves((prev) => {
+        const merged = mergeSolves(prev, [record]);
+        saveSolves(merged);
+        if (sessionUser) {
+          void fetch("/api/progress", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ solves: [record] }),
+          }).catch(() => {});
+        }
+        return merged;
+      });
+    },
+    [puzzle.id, puzzle.mode, puzzle.dateStr, puzzle.tier, sessionUser],
+  );
+
+  const commitState = useCallback(
+    (next: PlayerState, feedback?: "trace" | "backtrack" | "cross" | "autocross") => {
+      const prevRims = computeRimStatuses(puzzle, state);
+      const nextRims = computeRimStatuses(puzzle, next);
+
+      setHistory((h) => [...h.slice(-60), state]);
+      setFuture([]);
+      setState(next);
+      setActiveHint(null);
+
+      // Check victory first
+      if (isPuzzleSolved(puzzle, next)) {
+        setSolved(true);
+        soundEngine.playVictory();
+        recordVictory(elapsedSeconds, hintsUsed);
+        window.setTimeout(() => setModal("victory"), 380);
+        return;
+      }
+
+      // Check newly exceeded rim for micro-shake + error feedback
+      const newlyExceeded =
+        nextRims.rows.some(
+          (r, i) => r.status === "exceeded" && prevRims.rows[i].status !== "exceeded",
+        ) ||
+        nextRims.cols.some(
+          (c, i) => c.status === "exceeded" && prevRims.cols[i].status !== "exceeded",
+        );
+
+      if (newlyExceeded) {
+        soundEngine.playError();
+        setShakeKey((k) => k + 1);
+        return;
+      }
+
+      // Check newly satisfied rim for harmonic chime
+      const newlySatisfied =
+        nextRims.rows.some(
+          (r, i) =>
+            r.status === "satisfied" &&
+            r.target > 0 &&
+            prevRims.rows[i].status !== "satisfied",
+        ) ||
+        nextRims.cols.some(
+          (c, i) =>
+            c.status === "satisfied" &&
+            c.target > 0 &&
+            prevRims.cols[i].status !== "satisfied",
+        );
+
+      if (newlySatisfied || feedback === "autocross") {
+        soundEngine.playRimSatisfied();
+      } else if (feedback === "trace") {
+        soundEngine.playTraceStep(next.edges.length);
+      } else if (feedback === "backtrack") {
+        soundEngine.playBacktrack();
+      }
+    },
+    [puzzle, state, elapsedSeconds, hintsUsed, recordVictory],
+  );
+
+  const handleAddEdge = useCallback(
+    (a: Coord, b: Coord) => {
+      const eKey = edgeKey(a, b);
+      if (state.edges.includes(eKey)) return;
+      const ak = coordKey(a);
+      const bk = coordKey(b);
+      const next: PlayerState = {
+        edges: [...state.edges, eKey],
+        crossed: state.crossed.filter((k) => k !== ak && k !== bk),
+      };
+      commitState(next, "trace");
+    },
+    [state, commitState],
+  );
+
+  const handleRemoveEdge = useCallback(
+    (a: Coord, b: Coord) => {
+      const eKey = edgeKey(a, b);
+      if (!state.edges.includes(eKey)) return;
+      const next: PlayerState = {
+        edges: state.edges.filter((e) => e !== eKey),
+        crossed: state.crossed,
+      };
+      commitState(next, "backtrack");
+    },
+    [state, commitState],
+  );
+
+  const handleToggleCross = useCallback(
+    (cell: Coord) => {
+      const k = coordKey(cell);
+      const isCrossed = state.crossed.includes(k);
+      // If cell is currently on an active edge, don't cross it
+      const active = getActiveCellSet(puzzle, state.edges);
+      if (!isCrossed && active.has(k)) return;
+
+      const next: PlayerState = {
+        edges: state.edges,
+        crossed: isCrossed
+          ? state.crossed.filter((c) => c !== k)
+          : [...state.crossed, k],
+      };
+      soundEngine.playCross(!isCrossed);
+      commitState(next, "cross");
+    },
+    [puzzle, state, commitState],
+  );
+
+  const handleAutoCrossRow = useCallback(
+    (row: number) => {
+      const active = getActiveCellSet(puzzle, state.edges);
+      const crossed = new Set(state.crossed);
+      let added = 0;
+      for (let c = 0; c < puzzle.size; c++) {
+        const k = cellKey(row, c);
+        if (!active.has(k) && !crossed.has(k)) {
+          crossed.add(k);
+          added++;
+        }
+      }
+      if (added > 0) {
+        commitState({ edges: state.edges, crossed: Array.from(crossed) }, "autocross");
+      }
+    },
+    [puzzle, state, commitState],
+  );
+
+  const handleAutoCrossCol = useCallback(
+    (col: number) => {
+      const active = getActiveCellSet(puzzle, state.edges);
+      const crossed = new Set(state.crossed);
+      let added = 0;
+      for (let r = 0; r < puzzle.size; r++) {
+        const k = cellKey(r, col);
+        if (!active.has(k) && !crossed.has(k)) {
+          crossed.add(k);
+          added++;
+        }
+      }
+      if (added > 0) {
+        commitState({ edges: state.edges, crossed: Array.from(crossed) }, "autocross");
+      }
+    },
+    [puzzle, state, commitState],
+  );
+
+  const handleUndo = () => {
+    if (history.length === 0 || solved) return;
+    const prev = history[history.length - 1];
+    setHistory((h) => h.slice(0, -1));
+    setFuture((f) => [state, ...f]);
+    setState(prev);
+    setActiveHint(null);
+    soundEngine.playBacktrack();
+  };
+
+  const handleRedo = () => {
+    if (future.length === 0 || solved) return;
+    const next = future[0];
+    setFuture((f) => f.slice(1));
+    setHistory((h) => [...h, state]);
+    setState(next);
+    setActiveHint(null);
+    soundEngine.playTraceStep(next.edges.length);
+  };
+
+  const handleReset = () => {
+    if (state.edges.length === 0 && state.crossed.length === 0) return;
+    setHistory((h) => [...h, state]);
+    setFuture([]);
+    setState(EMPTY_STATE);
+    setActiveHint(null);
+    setSolved(false);
+    soundEngine.playBacktrack();
+  };
+
+  // 2-Step Smart Hint: 1st tap explains why; 2nd tap applies that guaranteed move
+  const handleHint = () => {
+    if (solved) return;
+    if (activeHint?.applyAction) {
+      const next = applyHintAction(state, activeHint.applyAction);
+      setHintsUsed((n) => n + 1);
+      commitState(
+        next,
+        activeHint.applyAction.type === "cross_cells" ? "autocross" : "trace",
+      );
+      return;
+    }
+    const result = analyzeHint(puzzle, state);
+    setActiveHint(result);
+    if (result.kind === "contradiction") {
+      soundEngine.playError();
+      setShakeKey((k) => k + 1);
+    }
+  };
+
+  const handleAiClue = async () => {
+    if (aiClue.loading) return;
+    setAiClue({ loading: true });
+    try {
+      const res = await fetch("/api/ai-clue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "clue",
+          phrase: puzzle.phrase,
+          category: puzzle.category,
+          puzzleId: puzzle.id,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        output?: string;
+        message?: string;
+      };
+      if (data.ok && typeof data.output === "string") {
+        setAiClue({ loading: false, text: data.output });
+      } else {
+        setAiClue({
+          loading: false,
+          error: data.message || "AI clue unavailable right now.",
+        });
+      }
+    } catch {
+      setAiClue({ loading: false, error: "Could not reach AI clue service." });
+    }
+  };
+
+  const nextTier = useMemo<Tier | null>(() => {
+    const idx = TIER_ORDER.indexOf(puzzle.tier);
+    return idx >= 0 && idx < TIER_ORDER.length - 1 ? TIER_ORDER[idx + 1] : null;
+  }, [puzzle.tier]);
+
+  const activeDateStr = puzzle.dateStr ?? todayDateStr;
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-between px-3 pt-2.5 pb-4 sm:px-4 sm:pt-4">
+      {/* Compact Editorial Top Bar */}
+      <header className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)] font-mono text-base font-extrabold text-[var(--primary-ink)] shadow-xs">
+            L
+          </div>
+          <div>
+            <h1 className="text-base leading-none font-extrabold tracking-tight text-[var(--foreground)] sm:text-lg">
+              Letterline
+            </h1>
+            <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
+              {puzzle.mode === "unlimited"
+                ? "Unlimited Practice"
+                : puzzle.dateStr === todayDateStr
+                  ? `Daily · ${puzzle.dateStr}`
+                  : `Archive · ${puzzle.dateStr}`}{" "}
+              · {formatDuration(elapsedSeconds)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setModal("archive")}
+            aria-label="Daily archive and unlimited mode"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+          >
+            <Calendar className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setModal("stats")}
+            aria-label="Stats, stamps, and settings"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+          >
+            <Trophy className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const nextMuted = !muted;
+              setMuted(nextMuted);
+              soundEngine.setMuted(nextMuted);
+            }}
+            aria-label={muted ? "Unmute sound" : "Mute sound"}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+          >
+            {muted ? (
+              <VolumeX className="h-5 w-5 text-[var(--muted)]" />
+            ) : (
+              <Volume2 className="h-5 w-5" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setModal("help")}
+            aria-label="How to play"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+          >
+            <HelpCircle className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+
+      {/* Tier Switcher Pills (1-tap switch between 4×4, 5×5, 6×6) */}
+      <nav
+        aria-label="Difficulty tier"
+        className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1"
+      >
+        {TIER_ORDER.map((tier) => {
+          const isCurrent = puzzle.tier === tier;
+          const isDoneToday =
+            puzzle.mode !== "unlimited" &&
+            solves.some((s) => s.dateStr === activeDateStr && s.tier === tier);
+
+          return (
+            <button
+              key={tier}
+              type="button"
+              onClick={() => {
+                if (puzzle.mode === "unlimited") {
+                  loadPuzzle(getUnlimitedPuzzle(tier));
+                } else {
+                  loadPuzzle(getDailyPuzzle(activeDateStr, tier, puzzle.mode));
+                }
+              }}
+              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98] ${
+                isCurrent
+                  ? "bg-[var(--surface)] text-[var(--foreground)] shadow-xs"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              <span>{TIER_CONFIG[tier].label}</span>
+              <span className="font-mono text-[10px] opacity-75">
+                {TIER_CONFIG[tier].shortLabel}
+              </span>
+              {isDoneToday && (
+                <span
+                  aria-label="Solved"
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--start-bg)] text-[10px] text-[var(--start-ink)]"
+                >
+                  ✓
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Center Play Area: Phrase Tray + Optional Dismissible Tip + Board */}
+      <main className="my-2.5 flex flex-1 flex-col items-center justify-center gap-2.5">
+        <PhraseTray
+          tray={tray}
+          wordLengths={puzzle.wordLengths}
+          category={puzzle.category}
+          solved={solved}
+        />
+
+        {!tipDismissed && !activeHint && !solved && (
+          <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 px-3 py-1.5 text-[11px] text-[var(--muted)]">
+            <span>
+              Drag from <strong>START</strong> or <strong>END</strong> matching row &
+              column counts. Tap unused tiles to cross out (×).
+            </span>
+            <button
+              type="button"
+              onClick={() => setTipDismissed(true)}
+              aria-label="Dismiss tip"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-[var(--surface)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Active 2-Step Hint Banner */}
+        {activeHint && (
+          <div
+            role="status"
+            className={`animate-notice-in flex w-full items-start justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+              activeHint.kind === "contradiction"
+                ? "border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]"
+                : "border-[var(--primary)]/40 bg-[var(--primary-soft)] text-[var(--foreground)]"
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="font-bold">{activeHint.title}</div>
+              <p className="mt-0.5 leading-snug opacity-90">
+                {activeHint.explanation}
+              </p>
+              {aiClue.text && (
+                <p className="mt-1 font-medium text-[var(--primary)]">
+                  AI Clue: “{aiClue.text}”
+                </p>
+              )}
+              {aiClue.error && (
+                <p className="mt-1 text-[11px] opacity-80">{aiClue.error}</p>
+              )}
+            </div>
+            <div className="flex shrink-0 flex-col gap-1">
+              {activeHint.applyAction && (
+                <button
+                  type="button"
+                  onClick={handleHint}
+                  className="rounded-lg bg-[var(--primary)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--primary-ink)] transition active:scale-95"
+                >
+                  Apply
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleAiClue()}
+                disabled={aiClue.loading}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[10px] font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] disabled:opacity-60"
+              >
+                <Sparkles className="h-3 w-3 text-[var(--primary)]" />
+                {aiClue.loading ? "…" : "AI Clue"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <LetterlineBoard
+          puzzle={puzzle}
+          state={state}
+          rimStatuses={rimStatuses}
+          activeHint={activeHint}
+          solved={solved}
+          shakeKey={shakeKey}
+          onAddEdge={handleAddEdge}
+          onRemoveEdge={handleRemoveEdge}
+          onToggleCross={handleToggleCross}
+          onAutoCrossRow={handleAutoCrossRow}
+          onAutoCrossCol={handleAutoCrossCol}
+        />
+      </main>
+
+      {/* One-Handed Lower Thumb-Zone Action Bar (all targets >= 44x44px) */}
+      <footer className="mt-1">
+        {solved ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setModal("victory")}
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-[0.98]"
+            >
+              View Summary
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (nextTier && puzzle.mode !== "unlimited") {
+                  loadPuzzle(getDailyPuzzle(activeDateStr, nextTier, puzzle.mode));
+                } else {
+                  loadPuzzle(getUnlimitedPuzzle(puzzle.tier));
+                }
+              }}
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+            >
+              {nextTier && puzzle.mode !== "unlimited"
+                ? `Next: ${TIER_CONFIG[nextTier].label}`
+                : "New Board"}
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-4 gap-2">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={history.length === 0}
+              aria-label="Undo"
+              className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 disabled:opacity-40"
+            >
+              <Undo2 className="h-4 w-4" />
+              <span className="text-[10px]">Undo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={future.length === 0}
+              aria-label="Redo"
+              className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 disabled:opacity-40"
+            >
+              <Redo2 className="h-4 w-4" />
+              <span className="text-[10px]">Redo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleHint}
+              aria-label={activeHint ? "Apply hint" : "Explain next hint"}
+              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold transition active:scale-95 ${
+                activeHint
+                  ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                  : "border-[var(--primary)]/50 bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary-soft)]/80"
+              }`}
+            >
+              <Lightbulb className="h-4 w-4" />
+              <span className="text-[10px]">{activeHint ? "Apply" : "Hint"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={state.edges.length === 0 && state.crossed.length === 0}
+              aria-label="Reset board"
+              className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 disabled:opacity-40"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span className="text-[10px]">Reset</span>
+            </button>
+          </div>
+        )}
+      </footer>
+
+      {/* Modals & Drawers */}
+      {modal === "victory" && (
+        <VictorySheet
+          puzzle={puzzle}
+          solveSeconds={elapsedSeconds}
+          hintsUsed={hintsUsed}
+          meta={meta}
+          nextTier={nextTier}
+          onClose={() => setModal("none")}
+          onPlayNextTier={(tier) =>
+            loadPuzzle(
+              getDailyPuzzle(
+                activeDateStr,
+                tier,
+                puzzle.mode === "archive" ? "archive" : "daily",
+              ),
+            )
+          }
+          onPlayUnlimited={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+        />
+      )}
+
+      {modal === "archive" && (
+        <ArchiveDrawer
+          todayDateStr={todayDateStr}
+          selectedDateStr={activeDateStr}
+          solves={solves}
+          onSelectDateTier={(dateStr, tier) =>
+            loadPuzzle(
+              getDailyPuzzle(
+                dateStr,
+                tier,
+                dateStr === todayDateStr ? "daily" : "archive",
+              ),
+            )
+          }
+          onPlayUnlimited={(tier) => loadPuzzle(getUnlimitedPuzzle(tier))}
+          onClose={() => setModal("none")}
+        />
+      )}
+
+      {modal === "stats" && (
+        <StatsDrawer
+          meta={meta}
+          theme={theme}
+          onChangeTheme={setTheme}
+          sessionUser={sessionUser}
+          syncStatus={syncStatus}
+          onClose={() => setModal("none")}
+        />
+      )}
+
+      {modal === "help" && <HelpDrawer onClose={() => setModal("none")} />}
+    </div>
+  );
+}

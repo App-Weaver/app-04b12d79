@@ -1,0 +1,687 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Calendar,
+  Check,
+  Copy,
+  Share2,
+  Sparkles,
+  Trophy,
+  X,
+} from "lucide-react";
+import { TIER_CONFIG, TIER_ORDER, type Puzzle, type Tier } from "@/engine/types";
+import type { SolveRecord } from "@/lib/letterline-db";
+import { buildShareCard, formatDuration, type MetaStats } from "@/lib/meta";
+import type { ThemeMode } from "@/lib/storage";
+import { SignOutButton } from "@/components/sign-out-button";
+
+export interface SessionUserInfo {
+  id: string;
+  email: string;
+  name: string;
+}
+
+interface VictorySheetProps {
+  puzzle: Puzzle;
+  solveSeconds: number;
+  hintsUsed: number;
+  meta: MetaStats;
+  nextTier: Tier | null;
+  onClose: () => void;
+  onPlayNextTier: (tier: Tier) => void;
+  onPlayUnlimited: () => void;
+}
+
+export function VictorySheet({
+  puzzle,
+  solveSeconds,
+  hintsUsed,
+  meta,
+  nextTier,
+  onClose,
+  onPlayNextTier,
+  onPlayUnlimited,
+}: VictorySheetProps) {
+  const [copied, setCopied] = useState(false);
+  const [originText, setOriginText] = useState<string | null>(null);
+  const [originError, setOriginError] = useState<string | null>(null);
+  const [originLoading, setOriginLoading] = useState(false);
+
+  const shareText = buildShareCard(puzzle, solveSeconds, hintsUsed);
+
+  async function handleShare() {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "Letterline", text: shareText });
+        return;
+      } catch {
+        // Fallback to clipboard if user cancels or share fails
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  async function handleLoadOrigin() {
+    setOriginLoading(true);
+    setOriginError(null);
+    try {
+      const res = await fetch("/api/ai-clue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "origin",
+          phrase: puzzle.phrase,
+          category: puzzle.category,
+          puzzleId: puzzle.id,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        output?: string;
+        message?: string;
+      };
+      if (data.ok && typeof data.output === "string") {
+        setOriginText(data.output);
+      } else {
+        setOriginError(data.message || "AI note unavailable right now.");
+      }
+    } catch {
+      setOriginError("Could not reach AI note service.");
+    } finally {
+      setOriginLoading(false);
+    }
+  }
+
+  const milestone = meta.nextMilestone;
+  const pct = milestone
+    ? Math.min(100, Math.round((milestone.current / milestone.target) * 100))
+    : 100;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Puzzle solved"
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 flex items-start justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--start-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--start-bg)]">
+              <Check className="h-3.5 w-3.5" />
+              Path Complete
+            </span>
+            <h2 className="mt-1.5 font-sans text-xl font-extrabold tracking-tight text-[var(--foreground)]">
+              “{puzzle.phrase}”
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close summary"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--surface-muted)]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Crisp Run Stats */}
+        <div className="mb-4 grid grid-cols-3 gap-2">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-center">
+            <div className="font-mono text-lg font-extrabold text-[var(--foreground)]">
+              {formatDuration(solveSeconds)}
+            </div>
+            <div className="text-[11px] text-[var(--muted)]">Time</div>
+          </div>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-center">
+            <div className="font-mono text-lg font-extrabold text-[var(--foreground)]">
+              {hintsUsed === 0 ? "✦ 0" : hintsUsed}
+            </div>
+            <div className="text-[11px] text-[var(--muted)]">
+              {hintsUsed === 0 ? "Flawless" : "Hints"}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-center">
+            <div className="font-mono text-lg font-extrabold text-[var(--foreground)]">
+              {meta.totalSolved}
+            </div>
+            <div className="text-[11px] text-[var(--muted)]">Solved</div>
+          </div>
+        </div>
+
+        {/* Unfinished Momentum: Single Closest Upcoming Milestone */}
+        {milestone && (
+          <div className="mb-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-[var(--foreground)]">
+                Next Stamp: {milestone.stampIcon} {milestone.title}
+              </span>
+              <span className="font-mono font-bold text-[var(--primary)]">
+                {milestone.current}/{milestone.target}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+              {milestone.subtitle}
+            </p>
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+              <div
+                className="h-full rounded-full bg-[var(--primary)] transition-all duration-300"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Optional Runtime AI Idiom Origin */}
+        <div className="mb-4">
+          {originText ? (
+            <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-3 text-xs leading-relaxed text-[var(--foreground)]">
+              {originText}
+            </p>
+          ) : originError ? (
+            <p
+              role="status"
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 px-3 py-2 text-xs text-[var(--muted)]"
+            >
+              {originError}
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleLoadOrigin()}
+              disabled={originLoading}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-[0.99] disabled:opacity-60"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
+              {originLoading ? "Fetching phrase note…" : "AI Phrase Origin"}
+            </button>
+          )}
+        </div>
+
+        {/* Primary 1-Tap Actions */}
+        <div className="flex flex-col gap-2">
+          {nextTier && puzzle.mode !== "unlimited" ? (
+            <button
+              type="button"
+              onClick={() => onPlayNextTier(nextTier)}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+            >
+              Play {TIER_CONFIG[nextTier].label} ({TIER_CONFIG[nextTier].shortLabel})
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onPlayUnlimited}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+            >
+              Play Again (New Board)
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void handleShare()}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-[0.98]"
+          >
+            {copied ? (
+              <>
+                <Check className="h-4 w-4 text-[var(--start-bg)]" />
+                Copied Spoiler-Free Card
+              </>
+            ) : (
+              <>
+                {typeof navigator !== "undefined" && "share" in navigator ? (
+                  <Share2 className="h-4 w-4" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+                Share Result Card
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface ArchiveDrawerProps {
+  todayDateStr: string;
+  selectedDateStr: string;
+  solves: SolveRecord[];
+  onSelectDateTier: (dateStr: string, tier: Tier) => void;
+  onPlayUnlimited: (tier: Tier) => void;
+  onClose: () => void;
+}
+
+export function ArchiveDrawer({
+  todayDateStr,
+  selectedDateStr,
+  solves,
+  onSelectDateTier,
+  onPlayUnlimited,
+  onClose,
+}: ArchiveDrawerProps) {
+  const solvedMap = new Set(solves.map((s) => `${s.dateStr}:${s.tier}`));
+
+  // Last 21 days ending today
+  const dates: string[] = [];
+  const [y, m, d] = todayDateStr.split("-").map(Number);
+  const base = new Date(y, (m || 1) - 1, d || 1);
+  for (let i = 0; i < 21; i++) {
+    const dt = new Date(base);
+    dt.setDate(base.getDate() - i);
+    const ds = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
+      dt.getDate(),
+    ).padStart(2, "0")}`;
+    dates.push(ds);
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Daily Archive and Unlimited Practice"
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-[var(--primary)]" />
+            <h2 className="text-lg font-extrabold text-[var(--foreground)]">
+              Archive & Practice
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close archive"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Unlimited Practice Quick Launch */}
+        <div className="mb-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
+          <div className="mb-2 text-xs font-bold tracking-wide text-[var(--muted)] uppercase">
+            Unlimited Practice (Fresh Seed)
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {TIER_ORDER.map((tier) => (
+              <button
+                key={tier}
+                type="button"
+                onClick={() => {
+                  onPlayUnlimited(tier);
+                  onClose();
+                }}
+                className="min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-2 text-xs font-bold text-[var(--foreground)] transition hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] active:scale-95"
+              >
+                {TIER_CONFIG[tier].label}
+                <span className="block font-mono text-[10px] text-[var(--muted)]">
+                  {TIER_CONFIG[tier].shortLabel}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Past 21 Daily Editions */}
+        <div className="text-xs font-bold tracking-wide text-[var(--muted)] uppercase">
+          Daily Editions
+        </div>
+        <div className="mt-2 space-y-2">
+          {dates.map((ds) => {
+            const isToday = ds === todayDateStr;
+            const isSelected = ds === selectedDateStr;
+            return (
+              <div
+                key={ds}
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 ${
+                  isSelected
+                    ? "border-[var(--primary)] bg-[var(--primary-soft)]/50"
+                    : "border-[var(--border)] bg-[var(--background)]"
+                }`}
+              >
+                <div className="text-xs font-semibold text-[var(--foreground)]">
+                  <span className="font-mono">{ds}</span>
+                  {isToday && (
+                    <span className="ml-1.5 rounded-full bg-[var(--primary)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--primary-ink)]">
+                      Today
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {TIER_ORDER.map((tier) => {
+                    const done = solvedMap.has(`${ds}:${tier}`);
+                    return (
+                      <button
+                        key={tier}
+                        type="button"
+                        onClick={() => {
+                          onSelectDateTier(ds, tier);
+                          onClose();
+                        }}
+                        className={`flex h-9 min-w-[44px] items-center justify-center rounded-lg border px-2 font-mono text-xs font-bold transition active:scale-95 ${
+                          done
+                            ? "border-[var(--start-bg)] bg-[var(--start-soft)] text-[var(--start-bg)]"
+                            : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--primary)]"
+                        }`}
+                      >
+                        {done ? "✓" : TIER_CONFIG[tier].shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface StatsDrawerProps {
+  meta: MetaStats;
+  theme: ThemeMode;
+  onChangeTheme: (theme: ThemeMode) => void;
+  sessionUser: SessionUserInfo | null;
+  syncStatus: "idle" | "syncing" | "synced" | "offline";
+  onClose: () => void;
+}
+
+export function StatsDrawer({
+  meta,
+  theme,
+  onChangeTheme,
+  sessionUser,
+  syncStatus,
+  onClose,
+}: StatsDrawerProps) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Stats, Stamps, and Preferences"
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-[var(--primary)]" />
+            <div>
+              <h2 className="text-lg font-extrabold text-[var(--foreground)]">
+                {meta.rankTitle}
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
+                Cumulative mastery — missed days never reset progress
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close stats"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Summary Metrics */}
+        <div className="mb-4 grid grid-cols-3 gap-2">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
+            <div className="font-mono text-xl font-extrabold">{meta.totalSolved}</div>
+            <div className="text-[11px] text-[var(--muted)]">Solved</div>
+          </div>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
+            <div className="font-mono text-xl font-extrabold">{meta.flawlessSolved}</div>
+            <div className="text-[11px] text-[var(--muted)]">No-Hint</div>
+          </div>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
+            <div className="font-mono text-xl font-extrabold">{meta.activeDays}</div>
+            <div className="text-[11px] text-[var(--muted)]">Days Played</div>
+          </div>
+        </div>
+
+        {/* Best Times by Tier */}
+        <div className="mb-4 grid grid-cols-3 gap-2">
+          {TIER_ORDER.map((t) => (
+            <div
+              key={t}
+              className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-center"
+            >
+              <div className="text-[10px] font-bold uppercase text-[var(--muted)]">
+                {TIER_CONFIG[t].label}
+              </div>
+              <div className="mt-0.5 font-mono text-sm font-bold">
+                {meta.byTier[t].bestSeconds !== null
+                  ? formatDuration(meta.byTier[t].bestSeconds)
+                  : "—"}
+              </div>
+              <div className="text-[10px] text-[var(--muted)]">
+                {meta.byTier[t].solved} solved
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Stationery Stamps Collection */}
+        <div className="mb-4">
+          <div className="mb-2 text-xs font-bold tracking-wide text-[var(--muted)] uppercase">
+            Stationery Stamps
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {meta.milestones.map((m) => (
+              <div
+                key={m.id}
+                className={`rounded-xl border p-2.5 transition ${
+                  m.unlocked
+                    ? "border-[var(--primary)] bg-[var(--primary-soft)]/50"
+                    : "border-[var(--border)] bg-[var(--background)] opacity-75"
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span>
+                    {m.stampIcon} {m.title}
+                  </span>
+                  <span className="font-mono text-[10px] text-[var(--muted)]">
+                    {m.current}/{m.target}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-[var(--muted)]">{m.subtitle}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Theme Selector */}
+        <div className="mb-4">
+          <div className="mb-2 text-xs font-bold tracking-wide text-[var(--muted)] uppercase">
+            Paper Theme
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: "light", label: "Warm Paper" },
+                { id: "dark", label: "Ink Dark" },
+                { id: "contrast", label: "High Contrast" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onChangeTheme(opt.id)}
+                className={`min-h-[44px] rounded-xl border px-2 text-xs font-bold transition ${
+                  theme === opt.id
+                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-ink)]"
+                    : "border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Optional Cloud Sync via Neon Auth */}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-bold text-[var(--foreground)]">
+                Cloud Sync
+              </div>
+              <div className="text-[11px] text-[var(--muted)]">
+                {sessionUser
+                  ? `${sessionUser.email} · ${
+                      syncStatus === "synced"
+                        ? "Synced"
+                        : syncStatus === "syncing"
+                          ? "Syncing…"
+                          : "Local backup ready"
+                    }`
+                  : "Optional sign-in to sync solves & stamps across devices."}
+              </div>
+            </div>
+            {sessionUser ? (
+              <SignOutButton className="min-h-[40px] rounded-xl border border-[var(--border-strong)] px-3 py-1.5 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)]" />
+            ) : (
+              <Link
+                href="/auth"
+                className="flex min-h-[40px] items-center rounded-xl bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-[var(--primary-ink)] transition hover:opacity-90"
+              >
+                Sign in
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function HelpDrawer({ onClose }: { onClose: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="How to play Letterline"
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-extrabold text-[var(--foreground)]">
+            How to Play Letterline
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close guide"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-3 text-sm leading-relaxed text-[var(--foreground)]">
+          <p className="text-xs text-[var(--muted)]">
+            Every puzzle has <strong>one unique pure-logic solution</strong>—no guessing required.
+          </p>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3 text-xs">
+            <div className="font-bold text-[var(--foreground)]">
+              1. Trace START to END
+            </div>
+            <p className="mt-1 text-[var(--muted)]">
+              Drag orthogonally (up, down, left, right) from{" "}
+              <span className="rounded bg-[var(--start-bg)] px-1 font-bold text-[var(--start-ink)]">
+                START
+              </span>{" "}
+              or backward from{" "}
+              <span className="rounded bg-[var(--end-bg)] px-1 font-bold text-[var(--end-ink)]">
+                END
+              </span>
+              . Drag back over a link to erase it.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3 text-xs">
+            <div className="font-bold text-[var(--foreground)]">
+              2. Match Every Rim Count
+            </div>
+            <p className="mt-1 text-[var(--muted)]">
+              Each row and column number shows the <strong>exact count</strong> of path
+              tiles in that line. Tap any <code className="font-mono font-bold">0</code>{" "}
+              or green satisfied number to auto-cross remaining decoys.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3 text-xs">
+            <div className="font-bold text-[var(--foreground)]">
+              3. Cross Out Decoys (×) & Read Both Ends
+            </div>
+            <p className="mt-1 text-[var(--muted)]">
+              Tap any unused tile (or right-click on desktop) to cross it out. Watch the
+              dual-end phrase tray fill left-to-right from START and right-to-left from
+              END until they meet.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3 text-xs">
+            <div className="font-bold text-[var(--foreground)]">
+              4. 2-Step Smart Hints
+            </div>
+            <p className="mt-1 text-[var(--muted)]">
+              Tap <strong>Hint</strong> once to see <em>why</em> a move is forced (or spot
+              a contradiction). Tap <strong>Apply</strong> to make that single guaranteed
+              move.
+            </p>
+          </div>
+
+          <p className="text-[11px] text-[var(--muted)]">
+            Desktop keyboard: Arrow keys move focus, <kbd className="font-mono">Shift + Arrow</kbd>{" "}
+            traces or erases, <kbd className="font-mono">Space</kbd> or{" "}
+            <kbd className="font-mono">X</kbd> toggles ×.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-4 min-h-[46px] w-full rounded-2xl bg-[var(--primary)] px-4 py-2.5 text-sm font-bold text-[var(--primary-ink)] transition hover:opacity-95 active:scale-[0.98]"
+        >
+          Back to Board
+        </button>
+      </div>
+    </div>
+  );
+}

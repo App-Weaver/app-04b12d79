@@ -14,18 +14,27 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "App",
-  description: "Built with App Weaver.",
+  title: "Letterline — Daily Logic Word-Path Puzzle",
+  description:
+    "Trace one unbroken orthogonal path from START to END using row and column rim counts to uncover the hidden phrase. Pure logic, zero guessing.",
+  appleWebApp: {
+    capable: true,
+    title: "Letterline",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#4F46E5",
+  themeColor: "#2E6F73",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-theme="light"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
