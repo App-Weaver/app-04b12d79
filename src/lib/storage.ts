@@ -21,12 +21,14 @@ export interface UserPrefs {
   theme: ThemeMode;
   muted: boolean;
   tipDismissed: boolean;
+  tutorialSeen: boolean;
 }
 
 const DEFAULT_PREFS: UserPrefs = {
   theme: "light",
   muted: false,
   tipDismissed: false,
+  tutorialSeen: false,
 };
 
 export function loadPrefs(): UserPrefs {
@@ -40,6 +42,7 @@ export function loadPrefs(): UserPrefs {
         parsed.theme === "dark" || parsed.theme === "contrast" ? parsed.theme : "light",
       muted: Boolean(parsed.muted),
       tipDismissed: Boolean(parsed.tipDismissed),
+      tutorialSeen: Boolean(parsed.tutorialSeen),
     };
   } catch {
     return DEFAULT_PREFS;

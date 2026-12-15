@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { runAppAi } from "@/lib/app-ai";
 
 type AiClueBody = {
-  mode?: unknown;
   phrase?: unknown;
   category?: unknown;
   puzzleId?: unknown;
@@ -20,7 +19,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const mode = body?.mode === "origin" ? "origin" : "clue";
   const phrase =
     typeof body?.phrase === "string"
       ? body.phrase.trim().toUpperCase().slice(0, 60)
@@ -41,26 +39,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const idempotencyKey = puzzleId ? `ll-${mode}:${puzzleId}` : undefined;
+  const idempotencyKey = puzzleId ? `ll-clue:${puzzleId}` : undefined;
 
-  const result =
-    mode === "clue"
-      ? await runAppAi({
-          operation: "rewrite",
-          input: `Idiom: ${phrase}${category ? ` (Theme: ${category})` : ""}`,
-          instructions:
-            "Write one short, playful, spoiler-free crossword-style clue (max 12 words) hinting at the meaning of this English idiom. Never repeat any word from the idiom.",
-          maxOutputTokens: 64,
-          idempotencyKey,
-        })
-      : await runAppAi({
-          operation: "summarize",
-          input: `Idiom: ${phrase}`,
-          instructions:
-            "Explain the meaning and brief origin of this English idiom in 1 or 2 crisp sentences (max 45 words). Plain text only.",
-          maxOutputTokens: 110,
-          idempotencyKey,
-        });
+  const result = await runAppAi({
+    operation: "rewrite",
+    input: `Idiom: ${phrase}${category ? ` (Theme: ${category})` : ""}`,
+    instructions:
+      "Write one short, playful, spoiler-free crossword-style clue (max 12 words) hinting at the meaning of this English idiom. Never repeat any word from the idiom.",
+    maxOutputTokens: 64,
+    idempotencyKey,
+  });
 
   if (!result.ok) {
     return NextResponse.json(

@@ -7,8 +7,8 @@ import {
   Calendar,
   Check,
   Copy,
+  Repeat,
   Share2,
-  Sparkles,
   Trophy,
   X,
 } from "lucide-react";
@@ -46,9 +46,6 @@ export function VictorySheet({
   onPlayUnlimited,
 }: VictorySheetProps) {
   const [copied, setCopied] = useState(false);
-  const [originText, setOriginText] = useState<string | null>(null);
-  const [originError, setOriginError] = useState<string | null>(null);
-  const [originLoading, setOriginLoading] = useState(false);
 
   const shareText = buildShareCard(puzzle, solveSeconds, hintsUsed);
 
@@ -67,37 +64,6 @@ export function VictorySheet({
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
-    }
-  }
-
-  async function handleLoadOrigin() {
-    setOriginLoading(true);
-    setOriginError(null);
-    try {
-      const res = await fetch("/api/ai-clue", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "origin",
-          phrase: puzzle.phrase,
-          category: puzzle.category,
-          puzzleId: puzzle.id,
-        }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        output?: string;
-        message?: string;
-      };
-      if (data.ok && typeof data.output === "string") {
-        setOriginText(data.output);
-      } else {
-        setOriginError(data.message || "AI note unavailable right now.");
-      }
-    } catch {
-      setOriginError("Could not reach AI note service.");
-    } finally {
-      setOriginLoading(false);
     }
   }
 
@@ -185,51 +151,35 @@ export function VictorySheet({
           </div>
         )}
 
-        {/* Optional Runtime AI Idiom Origin */}
-        <div className="mb-4">
-          {originText ? (
-            <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-3 text-xs leading-relaxed text-[var(--foreground)]">
-              {originText}
-            </p>
-          ) : originError ? (
-            <p
-              role="status"
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 px-3 py-2 text-xs text-[var(--muted)]"
-            >
-              {originError}
-            </p>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void handleLoadOrigin()}
-              disabled={originLoading}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-[0.99] disabled:opacity-60"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
-              {originLoading ? "Fetching phrase note…" : "AI Phrase Origin"}
-            </button>
-          )}
-        </div>
-
         {/* Primary 1-Tap Actions */}
         <div className="flex flex-col gap-2">
           {nextTier && puzzle.mode !== "unlimited" ? (
-            <button
-              type="button"
-              onClick={() => onPlayNextTier(nextTier)}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
-            >
-              Play {TIER_CONFIG[nextTier].label} ({TIER_CONFIG[nextTier].shortLabel})
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => onPlayNextTier(nextTier)}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+              >
+                Try Harder Daily: {TIER_CONFIG[nextTier].label} ({TIER_CONFIG[nextTier].shortLabel})
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onPlayUnlimited}
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--primary)]/50 bg-[var(--primary-soft)] px-4 py-2.5 text-sm font-bold text-[var(--primary)] transition hover:bg-[var(--primary-soft)]/80 active:scale-[0.98]"
+              >
+                <Repeat className="h-4 w-4" />
+                Practice More {TIER_CONFIG[puzzle.tier].label} ({TIER_CONFIG[puzzle.tier].shortLabel})
+              </button>
+            </>
           ) : (
             <button
               type="button"
               onClick={onPlayUnlimited}
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
             >
-              Play Again (New Board)
-              <ArrowRight className="h-4 w-4" />
+              <Repeat className="h-4 w-4" />
+              Practice More {TIER_CONFIG[puzzle.tier].label} ({TIER_CONFIG[puzzle.tier].shortLabel})
             </button>
           )}
 

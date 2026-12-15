@@ -27,6 +27,7 @@
   --tile-bg: #fffdf8;
   --tile-crossed: #ebe4d6;
   --tile-crossed-ink: #9d9483;
+  --board-frame: #2c2925;
 }
 
 [data-theme="dark"] {
@@ -55,6 +56,7 @@
   --tile-bg: #232622;
   --tile-crossed: #1a1c19;
   --tile-crossed-ink: #5d5b54;
+  --board-frame: #0c0d0c;
 }
 
 [data-theme="contrast"] {
@@ -83,6 +85,7 @@
   --tile-bg: #ffffff;
   --tile-crossed: #e2e2e2;
   --tile-crossed-ink: #555555;
+  --board-frame: #000000;
 }
 
 @theme inline {

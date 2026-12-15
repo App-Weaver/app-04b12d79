@@ -37,9 +37,9 @@ export function PhraseTray({
   return (
     <section
       aria-label="Hidden phrase progress"
-      className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 shadow-[0_1px_2px_rgba(28,27,24,0.05)] transition-colors"
+      className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(28,27,24,0.05)] transition-colors"
     >
-      <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium tracking-wide text-[var(--muted)]">
+      <div className="mb-2 flex items-center justify-between text-[11px] font-medium tracking-wide text-[var(--muted)]">
         <span className="uppercase">
           {solved ? "Phrase Revealed" : `Hidden Phrase · ${tray.totalSlots} letters`}
         </span>
@@ -49,14 +49,14 @@ export function PhraseTray({
       </div>
 
       <div
-        className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5"
+        className="flex flex-wrap items-end justify-center gap-x-4 gap-y-2 pb-0.5 sm:gap-x-5"
         role="status"
         aria-live="polite"
       >
         {wordGroups.map((group) => (
           <div
             key={group.wIdx}
-            className="flex items-center gap-[3px]"
+            className="flex items-end gap-1.5"
             aria-label={`Word ${group.wIdx + 1}, ${group.slots.length} letters`}
           >
             {group.slots.map((slot) => {
@@ -64,29 +64,29 @@ export function PhraseTray({
               const isEnd = slot.source === "end";
               const isBoth = slot.source === "both";
 
-              let boxStyle =
-                "border-[var(--border-strong)]/60 bg-[var(--background)] text-[var(--muted)]";
+              let blankStyle =
+                "border-[var(--border-strong)] text-transparent";
               if (isBoth || solved) {
-                boxStyle =
-                  "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs";
+                blankStyle =
+                  "border-[var(--primary)] text-[var(--primary)]";
               } else if (isStart) {
-                boxStyle =
-                  "border-[var(--path-start)] bg-[var(--primary-soft)] text-[var(--foreground)]";
+                blankStyle =
+                  "border-[var(--path-start)] text-[var(--path-start)]";
               } else if (isEnd) {
-                boxStyle =
-                  "border-[var(--path-end)] bg-[var(--end-soft)] text-[var(--foreground)]";
+                blankStyle =
+                  "border-[var(--path-end)] text-[var(--path-end)]";
               }
 
               return (
                 <span
                   key={slot.globalIdx}
-                  className={`inline-flex items-center justify-center rounded-md border font-mono font-bold transition-all duration-150 ${
+                  className={`inline-flex items-end justify-center border-b-2 pb-0.5 font-mono leading-none font-extrabold transition-all duration-150 ${
                     compact
-                      ? "h-6 w-5 text-xs sm:h-7 sm:w-6 sm:text-sm"
-                      : "h-7 w-6 text-sm sm:h-8 sm:w-7 sm:text-base"
-                  } ${boxStyle} ${slot.letter ? "animate-pop-spring" : ""}`}
+                      ? "h-6 w-4 text-sm sm:h-7 sm:w-5 sm:text-base"
+                      : "h-7 w-5 text-base sm:h-8 sm:w-6 sm:text-lg"
+                  } ${blankStyle} ${slot.letter ? "animate-pop-spring" : ""}`}
                 >
-                  {slot.letter ?? ""}
+                  {slot.letter ?? "\u00A0"}
                 </span>
               );
             })}

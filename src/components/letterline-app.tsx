@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  BookOpen,
   Calendar,
-  HelpCircle,
+  Infinity as InfinityIcon,
   Lightbulb,
   Redo2,
+  RefreshCw,
   RotateCcw,
   Sparkles,
+  Sun,
   Trophy,
   Undo2,
   Volume2,
@@ -39,11 +42,11 @@ import { LetterlineBoard } from "@/components/letterline-board";
 import { PhraseTray } from "@/components/phrase-tray";
 import {
   ArchiveDrawer,
-  HelpDrawer,
   StatsDrawer,
   VictorySheet,
   type SessionUserInfo,
 } from "@/components/modals";
+import { VisualTutorialModal } from "@/components/visual-tutorial";
 import type { SolveRecord } from "@/lib/letterline-db";
 import { computeMetaStats, formatDuration } from "@/lib/meta";
 import { soundEngine } from "@/lib/sound";
@@ -96,9 +99,11 @@ export function LetterlineApp({
   const [theme, setTheme] = useState<ThemeMode>("light");
   const [muted, setMuted] = useState(false);
   const [tipDismissed, setTipDismissed] = useState(false);
+  const [tutorialSeen, setTutorialSeen] = useState(true);
+  const [firstTimeTutorial, setFirstTimeTutorial] = useState(false);
 
   const [modal, setModal] = useState<
-    "none" | "victory" | "archive" | "stats" | "help"
+    "none" | "victory" | "archive" | "stats" | "tutorial"
   >("none");
 
   const hydratedRef = useRef(false);
@@ -115,6 +120,11 @@ export function LetterlineApp({
       setTheme(prefs.theme);
       setMuted(prefs.muted);
       setTipDismissed(prefs.tipDismissed);
+      setTutorialSeen(prefs.tutorialSeen);
+      if (!prefs.tutorialSeen) {
+        setFirstTimeTutorial(true);
+        setModal("tutorial");
+      }
       soundEngine.setMuted(prefs.muted);
       document.documentElement.setAttribute("data-theme", prefs.theme);
 
@@ -174,9 +184,9 @@ export function LetterlineApp({
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     if (hydratedRef.current) {
-      savePrefs({ theme, muted, tipDismissed });
+      savePrefs({ theme, muted, tipDismissed, tutorialSeen });
     }
-  }, [theme, muted, tipDismissed]);
+  }, [theme, muted, tipDismissed, tutorialSeen]);
 
   // Solve timer (ticks only while actively playing & not solved)
   useEffect(() => {
@@ -522,19 +532,23 @@ export function LetterlineApp({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setModal("archive")}
-            aria-label="Daily archive and unlimited mode"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+            onClick={() => {
+              setFirstTimeTutorial(false);
+              setModal("tutorial");
+            }}
+            aria-label="Open visual tutorial"
+            className="flex h-9 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
           >
-            <Calendar className="h-5 w-5" />
+            <BookOpen className="h-3.5 w-3.5 text-[var(--primary)]" />
+            <span>Tutorial</span>
           </button>
           <button
             type="button"
             onClick={() => setModal("stats")}
             aria-label="Stats, stamps, and settings"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
           >
-            <Trophy className="h-5 w-5" />
+            <Trophy className="h-4 w-4" />
           </button>
           <button
             type="button"
@@ -544,29 +558,88 @@ export function LetterlineApp({
               soundEngine.setMuted(nextMuted);
             }}
             aria-label={muted ? "Unmute sound" : "Mute sound"}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
           >
             {muted ? (
-              <VolumeX className="h-5 w-5 text-[var(--muted)]" />
+              <VolumeX className="h-4 w-4 text-[var(--muted)]" />
             ) : (
-              <Volume2 className="h-5 w-5" />
+              <Volume2 className="h-4 w-4" />
             )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setModal("help")}
-            aria-label="How to play"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
-          >
-            <HelpCircle className="h-5 w-5" />
           </button>
         </div>
       </header>
 
+      {/* Prominent Mode Switcher: Daily / Practice / Archive */}
+      <div className="mt-2.5 flex items-center gap-1.5">
+        <div
+          role="tablist"
+          aria-label="Game mode"
+          className="grid flex-1 grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={puzzle.mode === "daily"}
+            onClick={() =>
+              loadPuzzle(getDailyPuzzle(todayDateStr, puzzle.tier, "daily"))
+            }
+            className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98] ${
+              puzzle.mode === "daily"
+                ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                : "text-[var(--muted)] hover:text-[var(--foreground)]"
+            }`}
+          >
+            <Sun className="h-3.5 w-3.5" />
+            <span>Daily</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={puzzle.mode === "unlimited"}
+            onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+            className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98] ${
+              puzzle.mode === "unlimited"
+                ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                : "text-[var(--muted)] hover:text-[var(--foreground)]"
+            }`}
+          >
+            <InfinityIcon className="h-3.5 w-3.5" />
+            <span>Practice</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={puzzle.mode === "archive"}
+            onClick={() => setModal("archive")}
+            className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98] ${
+              puzzle.mode === "archive"
+                ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                : "text-[var(--muted)] hover:text-[var(--foreground)]"
+            }`}
+          >
+            <Calendar className="h-3.5 w-3.5" />
+            <span>Archive</span>
+          </button>
+        </div>
+
+        {puzzle.mode === "unlimited" && (
+          <button
+            type="button"
+            onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+            aria-label="New practice board"
+            title="New practice board"
+            className="flex h-[46px] items-center gap-1 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+          >
+            <RefreshCw className="h-3.5 w-3.5 text-[var(--primary)]" />
+            <span className="hidden sm:inline">New</span>
+          </button>
+        )}
+      </div>
+
       {/* Tier Switcher Pills (1-tap switch between 4×4, 5×5, 6×6) */}
       <nav
         aria-label="Difficulty tier"
-        className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1"
+        className="mt-1.5 grid grid-cols-3 gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-1"
       >
         {TIER_ORDER.map((tier) => {
           const isCurrent = puzzle.tier === tier;
@@ -700,28 +773,49 @@ export function LetterlineApp({
       <footer className="mt-1">
         {solved ? (
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setModal("victory")}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-[0.98]"
-            >
-              View Summary
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (nextTier && puzzle.mode !== "unlimited") {
-                  loadPuzzle(getDailyPuzzle(activeDateStr, nextTier, puzzle.mode));
-                } else {
-                  loadPuzzle(getUnlimitedPuzzle(puzzle.tier));
-                }
-              }}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
-            >
-              {nextTier && puzzle.mode !== "unlimited"
-                ? `Next: ${TIER_CONFIG[nextTier].label}`
-                : "New Board"}
-            </button>
+            {nextTier && puzzle.mode !== "unlimited" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+                  className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border border-[var(--primary)]/50 bg-[var(--primary-soft)] px-3 text-xs font-bold text-[var(--primary)] transition hover:bg-[var(--primary-soft)]/80 active:scale-[0.98]"
+                >
+                  Practice {TIER_CONFIG[puzzle.tier].label}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    loadPuzzle(
+                      getDailyPuzzle(
+                        activeDateStr,
+                        nextTier,
+                        puzzle.mode === "archive" ? "archive" : "daily",
+                      ),
+                    )
+                  }
+                  className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+                >
+                  Harder Daily ({TIER_CONFIG[nextTier].shortLabel})
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setModal("victory")}
+                  className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-[0.98]"
+                >
+                  View Summary
+                </button>
+                <button
+                  type="button"
+                  onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+                  className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+                >
+                  Practice {TIER_CONFIG[puzzle.tier].label}
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-4 gap-2">
@@ -827,7 +921,16 @@ export function LetterlineApp({
         />
       )}
 
-      {modal === "help" && <HelpDrawer onClose={() => setModal("none")} />}
+      {modal === "tutorial" && (
+        <VisualTutorialModal
+          isFirstTime={firstTimeTutorial}
+          onClose={() => {
+            setTutorialSeen(true);
+            setFirstTimeTutorial(false);
+            setModal("none");
+          }}
+        />
+      )}
     </div>
   );
 }

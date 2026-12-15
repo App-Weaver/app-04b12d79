@@ -424,7 +424,7 @@ export function LetterlineBoard({
               onToggleCross(cell);
             }
           }}
-          className="relative aspect-square w-full touch-none rounded-2xl border-2 border-[var(--border-strong)]/70 bg-[var(--surface)] p-1.5 shadow-[0_6px_20px_rgba(28,27,24,0.08)] focus:ring-2 focus:ring-[var(--primary)] focus:outline-none"
+          className="relative aspect-square w-full touch-none rounded-2xl border-[3px] border-[var(--board-frame)] bg-[var(--board-frame)] p-2 shadow-[0_8px_24px_rgba(28,27,24,0.18)] focus:ring-2 focus:ring-[var(--primary)] focus:outline-none"
         >
           {/* Tile Backgrounds Layer (z-0) */}
           <div
@@ -443,16 +443,16 @@ export function LetterlineBoard({
                 const isHinted = hintCellSet.has(k);
                 const isFocused = focusedCell && sameCoord(focusedCell, { r, c });
 
-                let tileClass = "bg-[var(--tile-bg)] border-[var(--border)]";
+                let tileClass = "bg-[var(--tile-bg)] border-transparent shadow-xs";
                 if (isStart) {
                   tileClass =
-                    "bg-[var(--start-soft)] border-[var(--start-bg)] border-2";
+                    "bg-[var(--start-soft)] border-[var(--start-bg)] border-2 shadow-xs";
                 } else if (isEnd) {
                   tileClass =
-                    "bg-[var(--end-soft)] border-[var(--end-bg)] border-2";
+                    "bg-[var(--end-soft)] border-[var(--end-bg)] border-2 shadow-xs";
                 } else if (isCrossed) {
                   tileClass =
-                    "bg-[var(--tile-crossed)] border-[var(--border)]/60";
+                    "bg-[var(--tile-crossed)] border-transparent opacity-80";
                 }
 
                 return (
@@ -471,7 +471,7 @@ export function LetterlineBoard({
           <svg
             aria-hidden="true"
             viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
-            className="pointer-events-none absolute inset-1.5 z-10 h-[calc(100%-0.75rem)] w-[calc(100%-0.75rem)]"
+            className="pointer-events-none absolute inset-2 z-10 h-[calc(100%-1rem)] w-[calc(100%-1rem)]"
           >
             {state.edges.map((eKey) => {
               const [a, b] = parseEdgeKey(eKey);
@@ -536,7 +536,7 @@ export function LetterlineBoard({
 
           {/* Uppercase Letter Glyphs & START/END Badges Layer — strictly ABOVE SVG (z-20) */}
           <div
-            className="pointer-events-none absolute inset-1.5 z-20 grid gap-1.5"
+            className="pointer-events-none absolute inset-2 z-20 grid gap-1.5"
             style={{
               gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))`,
               gridTemplateRows: `repeat(${puzzle.size}, minmax(0, 1fr))`,
