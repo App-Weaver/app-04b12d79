@@ -191,7 +191,7 @@ export function LetterlineBoard({
     if (!cell) return;
 
     e.currentTarget.setPointerCapture(e.pointerId);
-    setFocusedCell(cell);
+    setFocusedCell(null);
     dragRef.current = {
       pointerId: e.pointerId,
       originCell: cell,
@@ -417,6 +417,7 @@ export function LetterlineBoard({
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
           onKeyDown={handleKeyDown}
+          onBlur={() => setFocusedCell(null)}
           onContextMenu={(e) => {
             e.preventDefault();
             if (solved) return;
@@ -429,7 +430,7 @@ export function LetterlineBoard({
               onToggleCross(cell);
             }
           }}
-          className="relative aspect-square w-full touch-none rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-2 shadow-[0_4px_14px_rgba(28,27,24,0.06)] focus:ring-2 focus:ring-[var(--primary)] focus:outline-none"
+          className="relative aspect-square w-full touch-none rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-2 shadow-[0_4px_14px_rgba(28,27,24,0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
           {/* Tile Backgrounds Layer (z-0) */}
           <div

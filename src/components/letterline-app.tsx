@@ -782,6 +782,7 @@ export function LetterlineApp({
         )}
 
         <LetterlineBoard
+          key={puzzle.id}
           puzzle={puzzle}
           state={state}
           rimStatuses={rimStatuses}
