@@ -1065,7 +1065,11 @@ export function SettingsDrawer({
                           ? "Syncing…"
                           : "Local backup ready"
                     }`
-                  : "Optional sign-in to sync solves & stamps across devices."}
+                  : syncStatus === "synced"
+                    ? "Solves saved online · Sign in to sync across devices."
+                    : syncStatus === "syncing"
+                      ? "Saving solves online…"
+                      : "Solves save automatically when online · Sign in to sync across devices."}
               </div>
             </div>
             {sessionUser ? (

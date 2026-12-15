@@ -125,7 +125,8 @@ export function LetterlineApp({
       setTipDismissed(prefs.tipDismissed);
       setTutorialSeen(prefs.tutorialSeen);
       setDisplayName(prefs.displayName || sessionUser?.name || "");
-      setPlayerId(getOrCreatePlayerId());
+      const activePlayerId = getOrCreatePlayerId();
+      setPlayerId(activePlayerId);
       if (!prefs.tutorialSeen) {
         setFirstTimeTutorial(true);
         setModal("tutorial");
@@ -154,13 +155,18 @@ export function LetterlineApp({
       }
       hydratedRef.current = true;
 
-      // Optional bidirectional cloud sync when signed in
-      if (sessionUser) {
+      // Bidirectional DB sync when online (works for both signed-in and guest players)
+      const isOnline =
+        typeof navigator === "undefined" || navigator.onLine !== false;
+      if ((sessionUser || activePlayerId) && isOnline) {
         setSyncStatus("syncing");
         void fetch("/api/progress", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ solves: localSolves }),
+          body: JSON.stringify({
+            playerId: activePlayerId,
+            solves: localSolves,
+          }),
         })
           .then((r) => r.json())
           .then((data: { synced?: boolean; solves?: SolveRecord[] }) => {
@@ -177,6 +183,8 @@ export function LetterlineApp({
           .catch(() => {
             if (!cancelled) setSyncStatus("offline");
           });
+      } else if (!isOnline) {
+        setSyncStatus("offline");
       }
     });
     return () => {
@@ -184,6 +192,49 @@ export function LetterlineApp({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Re-sync local solves to the database whenever the browser comes back online
+  useEffect(() => {
+    const handleOnline = () => {
+      const activePlayerId = playerId || getOrCreatePlayerId();
+      if (!sessionUser && !activePlayerId) return;
+      const localSolves = loadSolves();
+      setSyncStatus("syncing");
+      void fetch("/api/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          playerId: activePlayerId,
+          solves: localSolves,
+        }),
+      })
+        .then((r) => r.json())
+        .then((data: { synced?: boolean; solves?: SolveRecord[] }) => {
+          if (data.synced && Array.isArray(data.solves)) {
+            const merged = mergeSolves(loadSolves(), data.solves);
+            setSolves(merged);
+            saveSolves(merged);
+            setSyncStatus("synced");
+          } else {
+            setSyncStatus("offline");
+          }
+        })
+        .catch(() => {
+          setSyncStatus("offline");
+        });
+    };
+
+    const handleOffline = () => {
+      setSyncStatus("offline");
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [sessionUser, playerId]);
 
   // Apply theme attribute whenever it changes
   useEffect(() => {
@@ -264,21 +315,36 @@ export function LetterlineApp({
       setSolves((prev) => {
         const merged = mergeSolves(prev, [record]);
         saveSolves(merged);
-        if (sessionUser) {
+        const activePlayerId = playerId || getOrCreatePlayerId();
+        const isOnline =
+          typeof navigator === "undefined" || navigator.onLine !== false;
+        if ((sessionUser || activePlayerId) && isOnline) {
           void fetch("/api/progress", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ solves: [record] }),
-          }).catch(() => {});
+            body: JSON.stringify({
+              playerId: activePlayerId,
+              solves: [record],
+            }),
+          })
+            .then((r) => r.json())
+            .then((data: { synced?: boolean }) => {
+              setSyncStatus(data.synced ? "synced" : "offline");
+            })
+            .catch(() => {
+              setSyncStatus("offline");
+            });
+        } else if (!isOnline) {
+          setSyncStatus("offline");
         }
         const activeName = (displayName || sessionUser?.name || "").trim();
-        if (activeName && (sessionUser || playerId)) {
+        if (activeName && (sessionUser || activePlayerId) && isOnline) {
           const nextMeta = computeMetaStats(merged, todayDateStr);
           void fetch("/api/leaderboard", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              playerId,
+              playerId: activePlayerId,
               displayName: activeName,
               totalSolved: nextMeta.totalSolved,
               flawlessSolved: nextMeta.flawlessSolved,

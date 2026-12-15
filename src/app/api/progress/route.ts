@@ -10,6 +10,12 @@ import {
 const VALID_MODES = new Set(["daily", "archive", "unlimited"]);
 const VALID_TIERS = new Set(["warmup", "standard", "challenge", "genius"]);
 
+function sanitizeGuestPlayerId(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const cleaned = raw.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48);
+  return cleaned.length >= 8 ? cleaned : "";
+}
+
 function sanitizeSolves(raw: unknown): SolveRecord[] {
   if (!Array.isArray(raw)) return [];
   const out: SolveRecord[] = [];
@@ -60,16 +66,23 @@ function sanitizeSolves(raw: unknown): SolveRecord[] {
   return out;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await getServerSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const url = new URL(request.url);
+  const guestId = sanitizeGuestPlayerId(url.searchParams.get("playerId"));
+  const ownerId = session ? session.user.id : guestId ? `guest:${guestId}` : "";
+
+  if (!ownerId) {
+    return NextResponse.json(
+      { error: "Missing session or valid playerId" },
+      { status: 400 },
+    );
   }
   if (!getSql()) {
     return NextResponse.json({ synced: false, reason: "db_unconfigured", solves: [] });
   }
   try {
-    const solves = await getUserSolves(session.user.id);
+    const solves = await getUserSolves(ownerId);
     return NextResponse.json({ synced: true, solves });
   } catch {
     return NextResponse.json(
@@ -81,23 +94,29 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const session = await getServerSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
   if (!getSql()) {
     return NextResponse.json({ synced: false, reason: "db_unconfigured", solves: [] });
   }
 
-  let body: { solves?: unknown } | null = null;
+  let body: { solves?: unknown; playerId?: unknown } | null = null;
   try {
-    body = (await request.json()) as { solves?: unknown };
+    body = (await request.json()) as { solves?: unknown; playerId?: unknown };
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
+  const guestId = sanitizeGuestPlayerId(body?.playerId);
+  const ownerId = session ? session.user.id : guestId ? `guest:${guestId}` : "";
+  if (!ownerId) {
+    return NextResponse.json(
+      { error: "Missing session or valid playerId" },
+      { status: 400 },
+    );
+  }
+
   const incoming = sanitizeSolves(body?.solves);
   try {
-    const solves = await upsertUserSolves(session.user.id, incoming);
+    const solves = await upsertUserSolves(ownerId, incoming);
     return NextResponse.json({ synced: true, solves });
   } catch {
     return NextResponse.json(

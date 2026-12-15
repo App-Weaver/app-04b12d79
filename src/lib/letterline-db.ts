@@ -259,7 +259,7 @@ export async function upsertUserSolves(
   if (!sql) return [];
   await ensureLetterlineSchema();
 
-  for (const s of solves.slice(0, 100)) {
+  for (const s of solves.slice(0, 500)) {
     await sql`
       INSERT INTO letterline_solves (
         user_id, puzzle_id, mode, date_str, tier, phrase, solve_seconds, hints_used, solved_at
