@@ -29,7 +29,6 @@ import {
   getLocalDateString,
   getUnlimitedPuzzle,
   isPuzzleSolved,
-  PHRASE_CATEGORIES,
   TIER_CONFIG,
   TIER_ORDER,
   type Coord,
@@ -105,7 +104,6 @@ export function LetterlineApp({
   const [firstTimeTutorial, setFirstTimeTutorial] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [playerId, setPlayerId] = useState("");
-  const [practiceCategory, setPracticeCategory] = useState<string>("All");
 
   const [modal, setModal] = useState<
     "none" | "victory" | "archive" | "stats" | "settings" | "tutorial"
@@ -625,11 +623,7 @@ export function LetterlineApp({
             type="button"
             role="tab"
             aria-selected={puzzle.mode === "unlimited"}
-            onClick={() =>
-              loadPuzzle(
-                getUnlimitedPuzzle(puzzle.tier, undefined, practiceCategory),
-              )
-            }
+            onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
             className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98] ${
               puzzle.mode === "unlimited"
                 ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
@@ -658,11 +652,7 @@ export function LetterlineApp({
         {puzzle.mode === "unlimited" && (
           <button
             type="button"
-            onClick={() =>
-              loadPuzzle(
-                getUnlimitedPuzzle(puzzle.tier, undefined, practiceCategory),
-              )
-            }
+            onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
             aria-label="New practice board"
             title="New practice board"
             className="flex h-[46px] items-center gap-1 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
@@ -690,9 +680,7 @@ export function LetterlineApp({
               type="button"
               onClick={() => {
                 if (puzzle.mode === "unlimited") {
-                  loadPuzzle(
-                    getUnlimitedPuzzle(tier, undefined, practiceCategory),
-                  );
+                  loadPuzzle(getUnlimitedPuzzle(tier));
                 } else {
                   loadPuzzle(getDailyPuzzle(activeDateStr, tier, puzzle.mode));
                 }
@@ -719,35 +707,6 @@ export function LetterlineApp({
           );
         })}
       </nav>
-
-      {/* Category Pack Filter Pills in Unlimited Practice Mode */}
-      {puzzle.mode === "unlimited" && (
-        <div
-          aria-label="Practice category pack"
-          className="animate-notice-in mt-1.5 flex items-center gap-1.5 overflow-x-auto pb-0.5"
-        >
-          {(["All", ...PHRASE_CATEGORIES] as const).map((cat) => {
-            const active = practiceCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setPracticeCategory(cat);
-                  loadPuzzle(getUnlimitedPuzzle(puzzle.tier, undefined, cat));
-                }}
-                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold transition active:scale-95 ${
-                  active
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {/* Center Play Area: Phrase Tray + Optional Dismissible Tip + Board */}
       <main className="my-2.5 flex flex-1 flex-col items-center justify-center gap-2.5">
@@ -877,15 +836,7 @@ export function LetterlineApp({
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    loadPuzzle(
-                      getUnlimitedPuzzle(
-                        puzzle.tier,
-                        undefined,
-                        practiceCategory,
-                      ),
-                    )
-                  }
+                  onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
                   className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
                 >
                   Practice {TIER_CONFIG[puzzle.tier].label}
@@ -995,7 +946,6 @@ export function LetterlineApp({
           sessionUser={sessionUser}
           onChangeDisplayName={setDisplayName}
           onStartPracticeCategory={(tier, category) => {
-            setPracticeCategory(category);
             loadPuzzle(getUnlimitedPuzzle(tier, undefined, category));
           }}
           onClose={() => setModal("none")}
