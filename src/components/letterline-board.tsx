@@ -424,7 +424,7 @@ export function LetterlineBoard({
               onToggleCross(cell);
             }
           }}
-          className="relative aspect-square w-full touch-none rounded-2xl border-[3px] border-[var(--board-frame)] bg-[var(--board-frame)] p-2 shadow-[0_8px_24px_rgba(28,27,24,0.18)] focus:ring-2 focus:ring-[var(--primary)] focus:outline-none"
+          className="relative aspect-square w-full touch-none rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-2 shadow-[0_4px_14px_rgba(28,27,24,0.06)] focus:ring-2 focus:ring-[var(--primary)] focus:outline-none"
         >
           {/* Tile Backgrounds Layer (z-0) */}
           <div
@@ -443,7 +443,7 @@ export function LetterlineBoard({
                 const isHinted = hintCellSet.has(k);
                 const isFocused = focusedCell && sameCoord(focusedCell, { r, c });
 
-                let tileClass = "bg-[var(--tile-bg)] border-transparent shadow-xs";
+                let tileClass = "bg-[var(--tile-bg)] border-[var(--border)]/70 shadow-xs";
                 if (isStart) {
                   tileClass =
                     "bg-[var(--start-soft)] border-[var(--start-bg)] border-2 shadow-xs";
@@ -452,7 +452,7 @@ export function LetterlineBoard({
                     "bg-[var(--end-soft)] border-[var(--end-bg)] border-2 shadow-xs";
                 } else if (isCrossed) {
                   tileClass =
-                    "bg-[var(--tile-crossed)] border-transparent opacity-80";
+                    "bg-[var(--tile-crossed)] border-[var(--border)]/40 opacity-80";
                 }
 
                 return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Play, X } from "lucide-react";
 
 interface VisualTutorialModalProps {
@@ -23,16 +23,19 @@ const COL_COUNTS = [1, 1, 3];
 
 const STEPS = [
   {
-    title: "Drag a single unbroken path",
-    caption: "Trace up, down, left, or right from START to END — or work backward from END.",
+    title: "Trace one unbroken line",
+    caption:
+      "Drag one unbroken line from START to END to spell a phrase.",
   },
   {
-    title: "Match every rim number",
-    caption: "Each row & column number is the exact count of path tiles in that line.",
+    title: "Use row & column numbers",
+    caption:
+      "The numbers show how many tiles are used in each row and column.",
   },
   {
     title: "Tap decoys to cross out (×)",
-    caption: "Tap any unused tile to eliminate it, or tap a green rim number to auto-cross the rest.",
+    caption:
+      "Tap any unused tile to cross it out, or tap a green rim number to auto-cross the rest.",
   },
 ] as const;
 
@@ -41,21 +44,15 @@ export function VisualTutorialModal({
   onClose,
 }: VisualTutorialModalProps) {
   const [step, setStep] = useState(0);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Step-dependent visual state on the mini board
-  const edges: Array<[[number, number], [number, number], "start" | "end"]> =
-    step === 0
-      ? [
-          [[0, 0], [0, 1], "start"],
-          [[0, 1], [0, 2], "start"],
-          [[2, 2], [1, 2], "end"],
-        ]
-      : [
-          [[0, 0], [0, 1], "start"],
-          [[0, 1], [0, 2], "start"],
-          [[0, 2], [1, 2], "start"],
-          [[1, 2], [2, 2], "start"],
-        ];
+  // Single unbroken path A -> C -> E -> I -> T across all steps
+  const edges: Array<[[number, number], [number, number]]> = [
+    [[0, 0], [0, 1]],
+    [[0, 1], [0, 2]],
+    [[0, 2], [1, 2]],
+    [[1, 2], [2, 2]],
+  ];
 
   const crossed =
     step === 2
@@ -65,23 +62,28 @@ export function VisualTutorialModal({
   const highlightRims = step === 1;
   const satisfiedRims = step >= 1;
 
-  // Mini underscore blanks for "ACE IT"
-  const blankSlots: Array<{ char: string; source: "start" | "end" | "both" }> =
-    step === 0
-      ? [
-          { char: "A", source: "start" },
-          { char: "C", source: "start" },
-          { char: "E", source: "start" },
-          { char: "I", source: "end" },
-          { char: "T", source: "end" },
-        ]
-      : [
-          { char: "A", source: "both" },
-          { char: "C", source: "both" },
-          { char: "E", source: "both" },
-          { char: "I", source: "both" },
-          { char: "T", source: "both" },
-        ];
+  const blankSlots = ["A", "C", "E", "I", "T"];
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    swipeStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start) return;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    // Horizontal swipe gesture (min 40px horizontal, more horizontal than vertical)
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) {
+        setStep((s) => Math.min(STEPS.length - 1, s + 1));
+      } else {
+        setStep((s) => Math.max(0, s - 1));
+      }
+    }
+  };
 
   return (
     <div
@@ -92,13 +94,16 @@ export function VisualTutorialModal({
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up w-full max-w-sm touch-pan-y rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
       >
         <div className="mb-3 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold tracking-wider text-[var(--primary)] uppercase">
-              {isFirstTime ? "Quick Visual Guide" : "How to Play"} · {step + 1}/{STEPS.length}
+              {isFirstTime ? "Quick Visual Guide" : "How to Play"} · {step + 1}/
+              {STEPS.length}
             </span>
             <h2 className="text-base font-extrabold text-[var(--foreground)]">
               {STEPS[step].title}
@@ -117,37 +122,29 @@ export function VisualTutorialModal({
         {/* Visual Mini Underscore Blanks */}
         <div className="mb-3 flex items-center justify-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2">
           <div className="flex items-center gap-1.5">
-            {blankSlots.slice(0, 3).map((s, i) => (
+            {blankSlots.slice(0, 3).map((char, i) => (
               <span
                 key={i}
-                className={`inline-flex h-7 w-5 items-end justify-center border-b-2 pb-0.5 font-mono text-sm font-extrabold transition-all ${
-                  s.source === "both"
-                    ? "border-[var(--primary)] text-[var(--primary)]"
-                    : "border-[var(--path-start)] text-[var(--path-start)]"
-                }`}
+                className="inline-flex h-7 w-5 items-end justify-center border-b-2 border-[var(--primary)] pb-0.5 font-mono text-sm font-extrabold text-[var(--primary)] transition-all"
               >
-                {s.char}
+                {char}
               </span>
             ))}
           </div>
           <div className="flex items-center gap-1.5">
-            {blankSlots.slice(3).map((s, i) => (
+            {blankSlots.slice(3).map((char, i) => (
               <span
                 key={i}
-                className={`inline-flex h-7 w-5 items-end justify-center border-b-2 pb-0.5 font-mono text-sm font-extrabold transition-all ${
-                  s.source === "both"
-                    ? "border-[var(--primary)] text-[var(--primary)]"
-                    : "border-[var(--path-end)] text-[var(--path-end)]"
-                }`}
+                className="inline-flex h-7 w-5 items-end justify-center border-b-2 border-[var(--primary)] pb-0.5 font-mono text-sm font-extrabold text-[var(--primary)] transition-all"
               >
-                {s.char}
+                {char}
               </span>
             ))}
           </div>
         </div>
 
         {/* Visual Mini 3x3 Board */}
-        <div className="mx-auto mb-3 w-52 select-none">
+        <div key={step} className="animate-notice-in mx-auto mb-3 w-52 select-none">
           {/* Col Rims */}
           <div
             className="mb-1 grid items-center gap-1"
@@ -188,8 +185,8 @@ export function VisualTutorialModal({
               ))}
             </div>
 
-            {/* Dark-Framed Mini Grid */}
-            <div className="relative aspect-square rounded-2xl border-2 border-[var(--board-frame)] bg-[var(--board-frame)] p-1.5 shadow-md">
+            {/* Mini Grid matching selector background */}
+            <div className="relative aspect-square rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1.5 shadow-sm">
               <div className="grid h-full w-full grid-cols-3 grid-rows-3 gap-1.5">
                 {MINI_GRID.map((row, r) =>
                   row.map((_, c) => {
@@ -205,8 +202,8 @@ export function VisualTutorialModal({
                             : isEnd
                               ? "border-[var(--end-bg)] bg-[var(--end-soft)]"
                               : isCrossed
-                                ? "border-transparent bg-[var(--tile-crossed)]"
-                                : "border-transparent bg-[var(--tile-bg)]"
+                                ? "border-[var(--border)]/40 bg-[var(--tile-crossed)]"
+                                : "border-[var(--border)]/70 bg-[var(--tile-bg)]"
                         }`}
                       />
                     );
@@ -214,22 +211,20 @@ export function VisualTutorialModal({
                 )}
               </div>
 
-              {/* SVG Path strictly behind letters */}
+              {/* Single Unbroken SVG Path strictly behind letters */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 300 300"
                 className="pointer-events-none absolute inset-1.5 z-10 h-[calc(100%-0.75rem)] w-[calc(100%-0.75rem)]"
               >
-                {edges.map(([[r1, c1], [r2, c2], src], idx) => (
+                {edges.map(([[r1, c1], [r2, c2]], idx) => (
                   <line
                     key={idx}
                     x1={c1 * 100 + 50}
                     y1={r1 * 100 + 50}
                     x2={c2 * 100 + 50}
                     y2={r2 * 100 + 50}
-                    stroke={
-                      src === "end" ? "var(--path-end)" : "var(--path-start)"
-                    }
+                    stroke="var(--path-start)"
                     strokeOpacity={0.34}
                     strokeWidth={34}
                     strokeLinecap="round"
@@ -287,25 +282,30 @@ export function VisualTutorialModal({
           </div>
         </div>
 
-        <p className="mb-4 text-center text-xs leading-relaxed text-[var(--muted)]">
+        <p className="mb-3 text-center text-xs leading-relaxed text-[var(--muted)]">
           {STEPS[step].caption}
         </p>
 
-        {/* Step Dots */}
-        <div className="mb-4 flex items-center justify-center gap-1.5">
-          {STEPS.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setStep(i)}
-              aria-label={`Tutorial step ${i + 1}`}
-              className={`h-2 rounded-full transition-all ${
-                i === step
-                  ? "w-6 bg-[var(--primary)]"
-                  : "w-2 bg-[var(--border-strong)]"
-              }`}
-            />
-          ))}
+        {/* Step Dots + Swipe cue */}
+        <div className="mb-4 flex flex-col items-center gap-1">
+          <div className="flex items-center justify-center gap-1.5">
+            {STEPS.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setStep(i)}
+                aria-label={`Tutorial step ${i + 1}`}
+                className={`h-2 rounded-full transition-all ${
+                  i === step
+                    ? "w-6 bg-[var(--primary)]"
+                    : "w-2 bg-[var(--border-strong)]"
+                }`}
+              />
+            ))}
+          </div>
+          <span className="text-[10px] text-[var(--muted)]/80">
+            Swipe left or right to switch steps
+          </span>
         </div>
 
         {/* Navigation + 1-Tap Play */}

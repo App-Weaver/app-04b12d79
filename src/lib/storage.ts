@@ -16,12 +16,14 @@ export interface SavedBoardState {
 const SOLVES_KEY = "letterline:solves:v1";
 const BOARD_PREFIX = "letterline:board:v1:";
 const PREFS_KEY = "letterline:prefs:v1";
+const PLAYER_ID_KEY = "letterline:player-id:v1";
 
 export interface UserPrefs {
   theme: ThemeMode;
   muted: boolean;
   tipDismissed: boolean;
   tutorialSeen: boolean;
+  displayName: string;
 }
 
 const DEFAULT_PREFS: UserPrefs = {
@@ -29,7 +31,24 @@ const DEFAULT_PREFS: UserPrefs = {
   muted: false,
   tipDismissed: false,
   tutorialSeen: false,
+  displayName: "",
 };
+
+export function getOrCreatePlayerId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const existing = window.localStorage.getItem(PLAYER_ID_KEY);
+    if (existing && /^[A-Za-z0-9_-]{8,48}$/.test(existing)) return existing;
+    const generated =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID().replace(/-/g, "")
+        : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+    window.localStorage.setItem(PLAYER_ID_KEY, generated);
+    return generated;
+  } catch {
+    return "";
+  }
+}
 
 export function loadPrefs(): UserPrefs {
   if (typeof window === "undefined") return DEFAULT_PREFS;
@@ -43,6 +62,7 @@ export function loadPrefs(): UserPrefs {
       muted: Boolean(parsed.muted),
       tipDismissed: Boolean(parsed.tipDismissed),
       tutorialSeen: Boolean(parsed.tutorialSeen),
+      displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 24) : "",
     };
   } catch {
     return DEFAULT_PREFS;

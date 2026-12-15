@@ -1,19 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   Calendar,
   Check,
   Copy,
+  Crown,
   Repeat,
+  Settings,
   Share2,
   Trophy,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { TIER_CONFIG, TIER_ORDER, type Puzzle, type Tier } from "@/engine/types";
-import type { SolveRecord } from "@/lib/letterline-db";
+import type { LeaderboardEntry, SolveRecord } from "@/lib/letterline-db";
 import { buildShareCard, formatDuration, type MetaStats } from "@/lib/meta";
 import type { ThemeMode } from "@/lib/storage";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -354,120 +358,426 @@ export function ArchiveDrawer({
 
 interface StatsDrawerProps {
   meta: MetaStats;
-  theme: ThemeMode;
-  onChangeTheme: (theme: ThemeMode) => void;
+  displayName: string;
+  playerId: string;
   sessionUser: SessionUserInfo | null;
-  syncStatus: "idle" | "syncing" | "synced" | "offline";
+  onChangeDisplayName: (name: string) => void;
   onClose: () => void;
 }
 
 export function StatsDrawer({
   meta,
-  theme,
-  onChangeTheme,
+  displayName,
+  playerId,
   sessionUser,
-  syncStatus,
+  onChangeDisplayName,
   onClose,
 }: StatsDrawerProps) {
+  const [tab, setTab] = useState<"stats" | "leaderboard">("stats");
+  const [nameInput, setNameInput] = useState(
+    displayName || sessionUser?.name || "",
+  );
+  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [lbConfigured, setLbConfigured] = useState(true);
+  const [lbLoading, setLbLoading] = useState(false);
+  const [lbSaving, setLbSaving] = useState(false);
+  const [lbStatus, setLbStatus] = useState<string | null>(null);
+
+  const myEntryId = sessionUser
+    ? `user:${sessionUser.id}`
+    : playerId
+      ? `guest:${playerId}`
+      : "";
+
+  useEffect(() => {
+    if (tab !== "leaderboard") return;
+    let cancelled = false;
+    async function load() {
+      setLbLoading(true);
+      try {
+        const r = await fetch("/api/leaderboard", { cache: "no-store" });
+        const data = (await r.json()) as {
+          configured?: boolean;
+          entries?: LeaderboardEntry[];
+        };
+        if (cancelled) return;
+        setLbConfigured(data.configured !== false);
+        if (Array.isArray(data.entries)) {
+          setEntries(data.entries);
+        }
+      } catch {
+        if (!cancelled) setLbConfigured(false);
+      } finally {
+        if (!cancelled) setLbLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [tab]);
+
+  async function handleSaveLeaderboardName(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const trimmed = nameInput.trim().slice(0, 24);
+    if (!trimmed) {
+      setLbStatus("Enter a name to appear on the leaderboard.");
+      return;
+    }
+    onChangeDisplayName(trimmed);
+    setLbSaving(true);
+    setLbStatus(null);
+
+    try {
+      const res = await fetch("/api/leaderboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          playerId,
+          displayName: trimmed,
+          totalSolved: meta.totalSolved,
+          flawlessSolved: meta.flawlessSolved,
+          activeDays: meta.activeDays,
+          bestWarmupSec: meta.byTier.warmup.bestSeconds,
+          bestStandardSec: meta.byTier.standard.bestSeconds,
+          bestChallengeSec: meta.byTier.challenge.bestSeconds,
+        }),
+      });
+      const data = (await res.json()) as {
+        configured?: boolean;
+        entries?: LeaderboardEntry[];
+        error?: string;
+      };
+      if (data.configured === false) {
+        setLbConfigured(false);
+        setLbStatus("Name saved locally.");
+      } else if (res.ok && Array.isArray(data.entries)) {
+        setEntries(data.entries);
+        setLbStatus(
+          meta.totalSolved > 0
+            ? "Score updated on leaderboard!"
+            : "Name saved! Solve a puzzle to appear on the board.",
+        );
+      } else {
+        setLbStatus(data.error || "Could not update leaderboard right now.");
+      }
+    } catch {
+      setLbStatus("Name saved locally (offline).");
+    } finally {
+      setLbSaving(false);
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
       role="dialog"
       aria-modal="true"
-      aria-label="Stats, Stamps, and Preferences"
+      aria-label="Stats, Stamps, and Leaderboard"
       onClick={onClose}
     >
       <div
         className="animate-sheet-up max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-[var(--primary)]" />
             <div>
               <h2 className="text-lg font-extrabold text-[var(--foreground)]">
-                {meta.rankTitle}
+                {tab === "stats" ? meta.rankTitle : "Leaderboard"}
               </h2>
               <p className="text-xs text-[var(--muted)]">
-                Cumulative mastery — missed days never reset progress
+                {tab === "stats"
+                  ? "Cumulative mastery — missed days never reset progress"
+                  : "Ranked by puzzles solved · Sign-in optional"}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close stats"
+            aria-label="Close trophy menu"
             className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Summary Metrics */}
-        <div className="mb-4 grid grid-cols-3 gap-2">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
-            <div className="font-mono text-xl font-extrabold">{meta.totalSolved}</div>
-            <div className="text-[11px] text-[var(--muted)]">Solved</div>
-          </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
-            <div className="font-mono text-xl font-extrabold">{meta.flawlessSolved}</div>
-            <div className="text-[11px] text-[var(--muted)]">No-Hint</div>
-          </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
-            <div className="font-mono text-xl font-extrabold">{meta.activeDays}</div>
-            <div className="text-[11px] text-[var(--muted)]">Days Played</div>
-          </div>
+        {/* Trophy Menu Tabs: My Stats | Leaderboard */}
+        <div
+          role="tablist"
+          aria-label="Trophy views"
+          className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "stats"}
+            onClick={() => setTab("stats")}
+            className={`min-h-[38px] rounded-xl text-xs font-bold transition ${
+              tab === "stats"
+                ? "bg-[var(--surface)] text-[var(--foreground)] shadow-xs"
+                : "text-[var(--muted)] hover:text-[var(--foreground)]"
+            }`}
+          >
+            My Stats
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "leaderboard"}
+            onClick={() => setTab("leaderboard")}
+            className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
+              tab === "leaderboard"
+                ? "bg-[var(--surface)] text-[var(--foreground)] shadow-xs"
+                : "text-[var(--muted)] hover:text-[var(--foreground)]"
+            }`}
+          >
+            <Crown className="h-3.5 w-3.5 text-[var(--end-bg)]" />
+            Leaderboard
+          </button>
         </div>
 
-        {/* Best Times by Tier */}
-        <div className="mb-4 grid grid-cols-3 gap-2">
-          {TIER_ORDER.map((t) => (
-            <div
-              key={t}
-              className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-center"
-            >
-              <div className="text-[10px] font-bold uppercase text-[var(--muted)]">
-                {TIER_CONFIG[t].label}
+        {tab === "stats" ? (
+          <>
+            {/* Summary Metrics */}
+            <div className="mb-4 grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
+                <div className="font-mono text-xl font-extrabold">
+                  {meta.totalSolved}
+                </div>
+                <div className="text-[11px] text-[var(--muted)]">Solved</div>
               </div>
-              <div className="mt-0.5 font-mono text-sm font-bold">
-                {meta.byTier[t].bestSeconds !== null
-                  ? formatDuration(meta.byTier[t].bestSeconds)
-                  : "—"}
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
+                <div className="font-mono text-xl font-extrabold">
+                  {meta.flawlessSolved}
+                </div>
+                <div className="text-[11px] text-[var(--muted)]">No-Hint</div>
               </div>
-              <div className="text-[10px] text-[var(--muted)]">
-                {meta.byTier[t].solved} solved
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
+                <div className="font-mono text-xl font-extrabold">
+                  {meta.activeDays}
+                </div>
+                <div className="text-[11px] text-[var(--muted)]">
+                  Days Played
+                </div>
               </div>
             </div>
-          ))}
-        </div>
 
-        {/* Stationery Stamps Collection */}
-        <div className="mb-4">
-          <div className="mb-2 text-xs font-bold tracking-wide text-[var(--muted)] uppercase">
-            Stationery Stamps
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {meta.milestones.map((m) => (
-              <div
-                key={m.id}
-                className={`rounded-xl border p-2.5 transition ${
-                  m.unlocked
-                    ? "border-[var(--primary)] bg-[var(--primary-soft)]/50"
-                    : "border-[var(--border)] bg-[var(--background)] opacity-75"
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span>
-                    {m.stampIcon} {m.title}
-                  </span>
-                  <span className="font-mono text-[10px] text-[var(--muted)]">
-                    {m.current}/{m.target}
-                  </span>
+            {/* Best Times by Tier */}
+            <div className="mb-4 grid grid-cols-3 gap-2">
+              {TIER_ORDER.map((t) => (
+                <div
+                  key={t}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-center"
+                >
+                  <div className="text-[10px] font-bold uppercase text-[var(--muted)]">
+                    {TIER_CONFIG[t].label}
+                  </div>
+                  <div className="mt-0.5 font-mono text-sm font-bold">
+                    {meta.byTier[t].bestSeconds !== null
+                      ? formatDuration(meta.byTier[t].bestSeconds)
+                      : "—"}
+                  </div>
+                  <div className="text-[10px] text-[var(--muted)]">
+                    {meta.byTier[t].solved} solved
+                  </div>
                 </div>
-                <p className="mt-0.5 text-[11px] text-[var(--muted)]">{m.subtitle}</p>
+              ))}
+            </div>
+
+            {/* Stationery Stamps Collection */}
+            <div>
+              <div className="mb-2 text-xs font-bold tracking-wide text-[var(--muted)] uppercase">
+                Stationery Stamps
               </div>
-            ))}
+              <div className="grid grid-cols-2 gap-2">
+                {meta.milestones.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`rounded-xl border p-2.5 transition ${
+                      m.unlocked
+                        ? "border-[var(--primary)] bg-[var(--primary-soft)]/50"
+                        : "border-[var(--border)] bg-[var(--background)] opacity-75"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span>
+                        {m.stampIcon} {m.title}
+                      </span>
+                      <span className="font-mono text-[10px] text-[var(--muted)]">
+                        {m.current}/{m.target}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                      {m.subtitle}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="space-y-3">
+            {/* Display Name Form — No Sign-in Required */}
+            <form
+              onSubmit={(e) => void handleSaveLeaderboardName(e)}
+              className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3"
+            >
+              <label
+                htmlFor="leaderboard-name-input"
+                className="mb-1.5 block text-xs font-bold text-[var(--foreground)]"
+              >
+                Your Display Name
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="leaderboard-name-input"
+                  type="text"
+                  maxLength={24}
+                  placeholder="Enter your name…"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  className="min-h-[42px] flex-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={lbSaving}
+                  className="min-h-[42px] shrink-0 rounded-xl bg-[var(--primary)] px-4 text-xs font-bold text-[var(--primary-ink)] transition hover:opacity-95 active:scale-95 disabled:opacity-60"
+                >
+                  {lbSaving ? "Saving…" : "Save"}
+                </button>
+              </div>
+              {lbStatus && (
+                <p role="status" className="mt-1.5 text-[11px] text-[var(--primary)]">
+                  {lbStatus}
+                </p>
+              )}
+            </form>
+
+            {/* Leaderboard List */}
+            {lbLoading ? (
+              <p className="py-6 text-center text-xs text-[var(--muted)]">
+                Loading leaderboard…
+              </p>
+            ) : !lbConfigured ? (
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-4 text-center text-xs text-[var(--muted)]">
+                Global leaderboard sync activates once the database is connected.
+                {displayName && (
+                  <div className="mt-2 font-semibold text-[var(--foreground)]">
+                    {displayName} · {meta.totalSolved} solved ·{" "}
+                    {meta.flawlessSolved} no-hint
+                  </div>
+                )}
+              </div>
+            ) : entries.length === 0 ? (
+              <p className="rounded-2xl border border-[var(--border)] bg-[var(--background)] py-6 text-center text-xs text-[var(--muted)]">
+                No scores posted yet. Solve a puzzle and save your name to claim #1!
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {entries.map((entry, idx) => {
+                  const isMe = entry.id === myEntryId;
+                  const rank = idx + 1;
+                  return (
+                    <div
+                      key={entry.id}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition ${
+                        isMe
+                          ? "border-[var(--primary)] bg-[var(--primary-soft)]/50 font-bold"
+                          : "border-[var(--border)] bg-[var(--background)]"
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-extrabold ${
+                            rank === 1
+                              ? "bg-[var(--end-bg)] text-[var(--end-ink)]"
+                              : rank === 2
+                                ? "bg-[var(--primary)] text-[var(--primary-ink)]"
+                                : rank === 3
+                                  ? "bg-[var(--start-bg)] text-[var(--start-ink)]"
+                                  : "bg-[var(--surface-muted)] text-[var(--muted)]"
+                          }`}
+                        >
+                          {rank}
+                        </span>
+                        <span className="truncate font-semibold text-[var(--foreground)]">
+                          {entry.displayName}
+                          {isMe && (
+                            <span className="ml-1 text-[10px] font-bold text-[var(--primary)]">
+                              (You)
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3 font-mono text-[11px]">
+                        <span className="font-bold text-[var(--foreground)]">
+                          {entry.totalSolved} solved
+                        </span>
+                        <span className="text-[var(--muted)]">
+                          ✦ {entry.flawlessSolved}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface SettingsDrawerProps {
+  theme: ThemeMode;
+  muted: boolean;
+  onChangeTheme: (theme: ThemeMode) => void;
+  onToggleMuted: () => void;
+  sessionUser: SessionUserInfo | null;
+  syncStatus: "idle" | "syncing" | "synced" | "offline";
+  onClose: () => void;
+}
+
+export function SettingsDrawer({
+  theme,
+  muted,
+  onChangeTheme,
+  onToggleMuted,
+  sessionUser,
+  syncStatus,
+  onClose,
+}: SettingsDrawerProps) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Settings"
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Settings className="h-5 w-5 text-[var(--primary)]" />
+            <h2 className="text-lg font-extrabold text-[var(--foreground)]">
+              Settings
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close settings"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)]"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         {/* Theme Selector */}
@@ -487,7 +797,7 @@ export function StatsDrawer({
                 key={opt.id}
                 type="button"
                 onClick={() => onChangeTheme(opt.id)}
-                className={`min-h-[44px] rounded-xl border px-2 text-xs font-bold transition ${
+                className={`min-h-[44px] rounded-xl border px-2 text-xs font-bold transition active:scale-95 ${
                   theme === opt.id
                     ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-ink)]"
                     : "border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
@@ -497,6 +807,36 @@ export function StatsDrawer({
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Sound Effects */}
+        <div className="mb-4 flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
+          <div className="flex items-center gap-2.5">
+            {muted ? (
+              <VolumeX className="h-4 w-4 text-[var(--muted)]" />
+            ) : (
+              <Volume2 className="h-4 w-4 text-[var(--primary)]" />
+            )}
+            <div>
+              <div className="text-xs font-bold text-[var(--foreground)]">
+                Sound Effects
+              </div>
+              <div className="text-[11px] text-[var(--muted)]">
+                {muted ? "Muted" : "Tactile trace & completion chimes on"}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onToggleMuted}
+            className={`min-h-[38px] rounded-xl border px-3 text-xs font-bold transition active:scale-95 ${
+              muted
+                ? "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--muted)]"
+                : "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
+            }`}
+          >
+            {muted ? "Off" : "On"}
+          </button>
         </div>
 
         {/* Optional Cloud Sync via Neon Auth */}

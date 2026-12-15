@@ -9,12 +9,11 @@ import {
   Redo2,
   RefreshCw,
   RotateCcw,
+  Settings,
   Sparkles,
   Sun,
   Trophy,
   Undo2,
-  Volume2,
-  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -42,6 +41,7 @@ import { LetterlineBoard } from "@/components/letterline-board";
 import { PhraseTray } from "@/components/phrase-tray";
 import {
   ArchiveDrawer,
+  SettingsDrawer,
   StatsDrawer,
   VictorySheet,
   type SessionUserInfo,
@@ -51,6 +51,7 @@ import type { SolveRecord } from "@/lib/letterline-db";
 import { computeMetaStats, formatDuration } from "@/lib/meta";
 import { soundEngine } from "@/lib/sound";
 import {
+  getOrCreatePlayerId,
   loadBoardState,
   loadPrefs,
   loadSolves,
@@ -101,9 +102,11 @@ export function LetterlineApp({
   const [tipDismissed, setTipDismissed] = useState(false);
   const [tutorialSeen, setTutorialSeen] = useState(true);
   const [firstTimeTutorial, setFirstTimeTutorial] = useState(false);
+  const [displayName, setDisplayName] = useState("");
+  const [playerId, setPlayerId] = useState("");
 
   const [modal, setModal] = useState<
-    "none" | "victory" | "archive" | "stats" | "tutorial"
+    "none" | "victory" | "archive" | "stats" | "settings" | "tutorial"
   >("none");
 
   const hydratedRef = useRef(false);
@@ -121,6 +124,8 @@ export function LetterlineApp({
       setMuted(prefs.muted);
       setTipDismissed(prefs.tipDismissed);
       setTutorialSeen(prefs.tutorialSeen);
+      setDisplayName(prefs.displayName || sessionUser?.name || "");
+      setPlayerId(getOrCreatePlayerId());
       if (!prefs.tutorialSeen) {
         setFirstTimeTutorial(true);
         setModal("tutorial");
@@ -184,9 +189,9 @@ export function LetterlineApp({
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     if (hydratedRef.current) {
-      savePrefs({ theme, muted, tipDismissed, tutorialSeen });
+      savePrefs({ theme, muted, tipDismissed, tutorialSeen, displayName });
     }
-  }, [theme, muted, tipDismissed, tutorialSeen]);
+  }, [theme, muted, tipDismissed, tutorialSeen, displayName]);
 
   // Solve timer (ticks only while actively playing & not solved)
   useEffect(() => {
@@ -265,10 +270,37 @@ export function LetterlineApp({
             body: JSON.stringify({ solves: [record] }),
           }).catch(() => {});
         }
+        const activeName = (displayName || sessionUser?.name || "").trim();
+        if (activeName && (sessionUser || playerId)) {
+          const nextMeta = computeMetaStats(merged, todayDateStr);
+          void fetch("/api/leaderboard", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              playerId,
+              displayName: activeName,
+              totalSolved: nextMeta.totalSolved,
+              flawlessSolved: nextMeta.flawlessSolved,
+              activeDays: nextMeta.activeDays,
+              bestWarmupSec: nextMeta.byTier.warmup.bestSeconds,
+              bestStandardSec: nextMeta.byTier.standard.bestSeconds,
+              bestChallengeSec: nextMeta.byTier.challenge.bestSeconds,
+            }),
+          }).catch(() => {});
+        }
         return merged;
       });
     },
-    [puzzle.id, puzzle.mode, puzzle.dateStr, puzzle.tier, sessionUser],
+    [
+      puzzle.id,
+      puzzle.mode,
+      puzzle.dateStr,
+      puzzle.tier,
+      sessionUser,
+      displayName,
+      playerId,
+      todayDateStr,
+    ],
   );
 
   const commitState = useCallback(
@@ -545,26 +577,18 @@ export function LetterlineApp({
           <button
             type="button"
             onClick={() => setModal("stats")}
-            aria-label="Stats, stamps, and settings"
+            aria-label="Stats, stamps, and leaderboard"
             className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
           >
             <Trophy className="h-4 w-4" />
           </button>
           <button
             type="button"
-            onClick={() => {
-              const nextMuted = !muted;
-              setMuted(nextMuted);
-              soundEngine.setMuted(nextMuted);
-            }}
-            aria-label={muted ? "Unmute sound" : "Mute sound"}
+            onClick={() => setModal("settings")}
+            aria-label="Settings and themes"
             className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
           >
-            {muted ? (
-              <VolumeX className="h-4 w-4 text-[var(--muted)]" />
-            ) : (
-              <Volume2 className="h-4 w-4" />
-            )}
+            <Settings className="h-4 w-4" />
           </button>
         </div>
       </header>
@@ -913,8 +937,24 @@ export function LetterlineApp({
       {modal === "stats" && (
         <StatsDrawer
           meta={meta}
+          displayName={displayName}
+          playerId={playerId}
+          sessionUser={sessionUser}
+          onChangeDisplayName={setDisplayName}
+          onClose={() => setModal("none")}
+        />
+      )}
+
+      {modal === "settings" && (
+        <SettingsDrawer
           theme={theme}
+          muted={muted}
           onChangeTheme={setTheme}
+          onToggleMuted={() => {
+            const nextMuted = !muted;
+            setMuted(nextMuted);
+            soundEngine.setMuted(nextMuted);
+          }}
           sessionUser={sessionUser}
           syncStatus={syncStatus}
           onClose={() => setModal("none")}

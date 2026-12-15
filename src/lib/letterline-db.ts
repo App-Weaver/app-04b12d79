@@ -11,6 +11,18 @@ export interface SolveRecord {
   solvedAt: string; // ISO timestamp
 }
 
+export interface LeaderboardEntry {
+  id: string;
+  displayName: string;
+  totalSolved: number;
+  flawlessSolved: number;
+  activeDays: number;
+  bestWarmupSec: number | null;
+  bestStandardSec: number | null;
+  bestChallengeSec: number | null;
+  updatedAt: string;
+}
+
 let schemaReady = false;
 
 export async function ensureLetterlineSchema(): Promise<boolean> {
@@ -37,8 +49,143 @@ export async function ensureLetterlineSchema(): Promise<boolean> {
     ON letterline_solves (user_id, date_str)
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS letterline_leaderboard (
+      id TEXT PRIMARY KEY,
+      display_name TEXT NOT NULL,
+      user_id TEXT,
+      total_solved INTEGER NOT NULL DEFAULT 0,
+      flawless_solved INTEGER NOT NULL DEFAULT 0,
+      active_days INTEGER NOT NULL DEFAULT 0,
+      best_warmup_sec INTEGER,
+      best_standard_sec INTEGER,
+      best_challenge_sec INTEGER,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE INDEX IF NOT EXISTS idx_letterline_leaderboard_rank
+    ON letterline_leaderboard (total_solved DESC, flawless_solved DESC, updated_at ASC)
+  `;
+
   schemaReady = true;
   return true;
+}
+
+export async function getLeaderboard(limit = 25): Promise<LeaderboardEntry[]> {
+  const sql = getSql();
+  if (!sql) return [];
+  await ensureLetterlineSchema();
+
+  const rows = await sql`
+    SELECT
+      id,
+      display_name,
+      total_solved,
+      flawless_solved,
+      active_days,
+      best_warmup_sec,
+      best_standard_sec,
+      best_challenge_sec,
+      updated_at
+    FROM letterline_leaderboard
+    WHERE total_solved > 0
+    ORDER BY total_solved DESC, flawless_solved DESC, active_days DESC, updated_at ASC
+    LIMIT ${Math.max(1, Math.min(50, limit))}
+  `;
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    displayName: String(row.display_name),
+    totalSolved: Number(row.total_solved) || 0,
+    flawlessSolved: Number(row.flawless_solved) || 0,
+    activeDays: Number(row.active_days) || 0,
+    bestWarmupSec:
+      row.best_warmup_sec === null || row.best_warmup_sec === undefined
+        ? null
+        : Number(row.best_warmup_sec),
+    bestStandardSec:
+      row.best_standard_sec === null || row.best_standard_sec === undefined
+        ? null
+        : Number(row.best_standard_sec),
+    bestChallengeSec:
+      row.best_challenge_sec === null || row.best_challenge_sec === undefined
+        ? null
+        : Number(row.best_challenge_sec),
+    updatedAt:
+      row.updated_at instanceof Date
+        ? row.updated_at.toISOString()
+        : String(row.updated_at),
+  }));
+}
+
+export async function upsertLeaderboardEntry(entry: {
+  id: string;
+  displayName: string;
+  userId?: string | null;
+  totalSolved: number;
+  flawlessSolved: number;
+  activeDays: number;
+  bestWarmupSec: number | null;
+  bestStandardSec: number | null;
+  bestChallengeSec: number | null;
+}): Promise<LeaderboardEntry[]> {
+  const sql = getSql();
+  if (!sql) return [];
+  await ensureLetterlineSchema();
+
+  await sql`
+    INSERT INTO letterline_leaderboard (
+      id,
+      display_name,
+      user_id,
+      total_solved,
+      flawless_solved,
+      active_days,
+      best_warmup_sec,
+      best_standard_sec,
+      best_challenge_sec,
+      updated_at
+    )
+    VALUES (
+      ${entry.id},
+      ${entry.displayName},
+      ${entry.userId ?? null},
+      ${entry.totalSolved},
+      ${entry.flawlessSolved},
+      ${entry.activeDays},
+      ${entry.bestWarmupSec},
+      ${entry.bestStandardSec},
+      ${entry.bestChallengeSec},
+      NOW()
+    )
+    ON CONFLICT (id)
+    DO UPDATE SET
+      display_name = EXCLUDED.display_name,
+      user_id = COALESCE(EXCLUDED.user_id, letterline_leaderboard.user_id),
+      total_solved = GREATEST(letterline_leaderboard.total_solved, EXCLUDED.total_solved),
+      flawless_solved = GREATEST(letterline_leaderboard.flawless_solved, EXCLUDED.flawless_solved),
+      active_days = GREATEST(letterline_leaderboard.active_days, EXCLUDED.active_days),
+      best_warmup_sec = CASE
+        WHEN letterline_leaderboard.best_warmup_sec IS NULL THEN EXCLUDED.best_warmup_sec
+        WHEN EXCLUDED.best_warmup_sec IS NULL THEN letterline_leaderboard.best_warmup_sec
+        ELSE LEAST(letterline_leaderboard.best_warmup_sec, EXCLUDED.best_warmup_sec)
+      END,
+      best_standard_sec = CASE
+        WHEN letterline_leaderboard.best_standard_sec IS NULL THEN EXCLUDED.best_standard_sec
+        WHEN EXCLUDED.best_standard_sec IS NULL THEN letterline_leaderboard.best_standard_sec
+        ELSE LEAST(letterline_leaderboard.best_standard_sec, EXCLUDED.best_standard_sec)
+      END,
+      best_challenge_sec = CASE
+        WHEN letterline_leaderboard.best_challenge_sec IS NULL THEN EXCLUDED.best_challenge_sec
+        WHEN EXCLUDED.best_challenge_sec IS NULL THEN letterline_leaderboard.best_challenge_sec
+        ELSE LEAST(letterline_leaderboard.best_challenge_sec, EXCLUDED.best_challenge_sec)
+      END,
+      updated_at = NOW()
+  `;
+
+  return getLeaderboard(25);
 }
 
 export async function getUserSolves(userId: string): Promise<SolveRecord[]> {
