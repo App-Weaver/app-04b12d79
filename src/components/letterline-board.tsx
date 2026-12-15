@@ -566,10 +566,10 @@ export function LetterlineBoard({
                   >
                     {isStart && (
                       <span
-                        className={`absolute top-0.5 rounded-full bg-[var(--start-bg)] py-[1px] font-extrabold tracking-wider text-[var(--start-ink)] uppercase ${
+                        className={`absolute top-0 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--start-bg)] leading-none font-extrabold tracking-wider text-[var(--start-ink)] uppercase shadow-xs ${
                           puzzle.size >= 7
-                            ? "px-1 text-[6.5px] sm:text-[7.5px]"
-                            : "px-1.5 text-[8px] sm:top-1 sm:text-[9px]"
+                            ? "px-1 py-[2px] text-[6.5px] sm:text-[7.5px]"
+                            : "px-1.5 py-[2px] text-[8px] sm:text-[9px]"
                         }`}
                       >
                         START
@@ -577,10 +577,10 @@ export function LetterlineBoard({
                     )}
                     {isEnd && (
                       <span
-                        className={`absolute top-0.5 rounded-full bg-[var(--end-bg)] py-[1px] font-extrabold tracking-wider text-[var(--end-ink)] uppercase ${
+                        className={`absolute top-0 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--end-bg)] leading-none font-extrabold tracking-wider text-[var(--end-ink)] uppercase shadow-xs ${
                           puzzle.size >= 7
-                            ? "px-1 text-[6.5px] sm:text-[7.5px]"
-                            : "px-1.5 text-[8px] sm:top-1 sm:text-[9px]"
+                            ? "px-1 py-[2px] text-[6.5px] sm:text-[7.5px]"
+                            : "px-1.5 py-[2px] text-[8px] sm:text-[9px]"
                         }`}
                       >
                         END
@@ -588,13 +588,7 @@ export function LetterlineBoard({
                     )}
 
                     <span
-                      className={`font-sans font-extrabold tracking-tight transition-transform duration-150 ${letterSizeClass} ${
-                        isStart || isEnd
-                          ? puzzle.size >= 7
-                            ? "mt-2"
-                            : "mt-2.5 sm:mt-3"
-                          : ""
-                      } ${
+                      className={`font-sans leading-none font-extrabold tracking-tight transition-transform duration-150 ${letterSizeClass} ${
                         isCrossed
                           ? "scale-90 text-[var(--tile-crossed-ink)]"
                           : isActive

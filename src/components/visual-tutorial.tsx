@@ -245,19 +245,17 @@ export function VisualTutorialModal({
                         className="relative flex flex-col items-center justify-center"
                       >
                         {isStart && (
-                          <span className="absolute top-0.5 rounded-full bg-[var(--start-bg)] px-1 text-[7px] font-extrabold text-[var(--start-ink)]">
+                          <span className="absolute top-0 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--start-bg)] px-1 py-[1.5px] text-[7px] leading-none font-extrabold text-[var(--start-ink)] shadow-xs">
                             START
                           </span>
                         )}
                         {isEnd && (
-                          <span className="absolute top-0.5 rounded-full bg-[var(--end-bg)] px-1 text-[7px] font-extrabold text-[var(--end-ink)]">
+                          <span className="absolute top-0 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--end-bg)] px-1 py-[1.5px] text-[7px] leading-none font-extrabold text-[var(--end-ink)] shadow-xs">
                             END
                           </span>
                         )}
                         <span
-                          className={`text-base font-extrabold ${
-                            isStart || isEnd ? "mt-2" : ""
-                          } ${
+                          className={`text-base leading-none font-extrabold ${
                             isCrossed
                               ? "text-[var(--tile-crossed-ink)]"
                               : "text-[var(--foreground)]"
