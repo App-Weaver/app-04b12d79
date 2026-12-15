@@ -16,6 +16,7 @@ This repository starts from the App Weaver starter, which already provides:
 - `src/proxy.ts`: completes Google sign-in (`neon_auth_session_verifier`) and guards the paths in `protectedPrefixes`.
 - Neon Postgres: `getSql()` in `src/lib/db.ts` reads `DATABASE_URL` on the server only.
 - Update notice: `src/components/update-notice.tsx` in the root layout polls `/api/version`.
+- Vercel Web Analytics: `<Analytics />` from `@vercel/analytics/next` in the root layout counts visitors for the app's Analytics tab in App Weaver.
 - Favicon `src/app/icon.svg` and `viewport.themeColor` in `src/app/layout.tsx`.
 
 Keep these working and build on them. Change the placeholder page, metadata, icon, theme color and styles to fit the app.
