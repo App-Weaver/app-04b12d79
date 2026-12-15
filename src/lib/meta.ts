@@ -1,6 +1,7 @@
 import type { SolveRecord } from "@/lib/letterline-db";
 import type { Puzzle, Tier } from "@/engine/types";
 import { coordKey } from "@/engine/graph";
+import { getDailyPuzzle } from "@/engine/generator";
 
 export interface Milestone {
   id: string;
@@ -32,17 +33,20 @@ export function computeMetaStats(
     warmup: { solved: 0, bestSeconds: null, flawless: 0 },
     standard: { solved: 0, bestSeconds: null, flawless: 0 },
     challenge: { solved: 0, bestSeconds: null, flawless: 0 },
+    genius: { solved: 0, bestSeconds: null, flawless: 0 },
   };
   const dailySolvedToday: Record<Tier, boolean> = {
     warmup: false,
     standard: false,
     challenge: false,
+    genius: false,
   };
 
   let flawlessSolved = 0;
 
   for (const s of solves) {
     const t = byTier[s.tier];
+    if (!t) continue;
     t.solved++;
     if (s.hintsUsed === 0) {
       t.flawless++;
@@ -115,6 +119,15 @@ export function computeMetaStats(
       unlocked: byTier.challenge.solved >= 3,
     },
     {
+      id: "genius-solver",
+      title: "7×7 Genius",
+      subtitle: "Solve a 7×7 Genius board",
+      stampIcon: "♛",
+      target: 1,
+      current: Math.min(byTier.genius.solved, 1),
+      unlocked: byTier.genius.solved >= 1,
+    },
+    {
       id: "habit-builder",
       title: "Morning Edition",
       subtitle: "Play on 5 cumulative days",
@@ -182,7 +195,9 @@ export function buildShareCard(
       ? "Warm-Up 4×4"
       : puzzle.tier === "standard"
         ? "Standard 5×5"
-        : "Challenge 6×6";
+        : puzzle.tier === "challenge"
+          ? "Challenge 6×6"
+          : "Genius 7×7";
 
   const header =
     puzzle.mode === "unlimited"
@@ -204,4 +219,27 @@ export function buildShareCard(
 
   const hintText = hintsUsed === 0 ? "No hints ✦" : `${hintsUsed} hint${hintsUsed > 1 ? "s" : ""}`;
   return `${header}\n⏱ ${formatDuration(solveSeconds)} · ${hintText}\n\n${gridLines.join("\n")}`;
+}
+
+/**
+ * Computes the set of unlocked idioms from solve records (also resolving legacy
+ * daily/archive solves that predate explicit phrase storage).
+ */
+export function getUnlockedPhrases(solves: SolveRecord[]): Set<string> {
+  const unlocked = new Set<string>();
+  for (const s of solves) {
+    if (s.phrase) {
+      unlocked.add(s.phrase);
+      continue;
+    }
+    if ((s.mode === "daily" || s.mode === "archive") && s.dateStr) {
+      try {
+        const p = getDailyPuzzle(s.dateStr, s.tier, s.mode);
+        unlocked.add(p.phrase);
+      } catch {
+        // Ignore unrecognized legacy date/tier combinations
+      }
+    }
+  }
+  return unlocked;
 }

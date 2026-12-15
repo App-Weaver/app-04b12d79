@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  BookMarked,
   Calendar,
   Check,
   Copy,
   Crown,
+  Lock,
+  Play,
   Repeat,
   Settings,
   Share2,
@@ -16,9 +19,21 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { TIER_CONFIG, TIER_ORDER, type Puzzle, type Tier } from "@/engine/types";
+import {
+  PHRASE_CATEGORIES,
+  TIER_CONFIG,
+  TIER_ORDER,
+  type Puzzle,
+  type Tier,
+} from "@/engine/types";
+import { getAllPhrases } from "@/engine/generator";
 import type { LeaderboardEntry, SolveRecord } from "@/lib/letterline-db";
-import { buildShareCard, formatDuration, type MetaStats } from "@/lib/meta";
+import {
+  buildShareCard,
+  formatDuration,
+  getUnlockedPhrases,
+  type MetaStats,
+} from "@/lib/meta";
 import type { ThemeMode } from "@/lib/storage";
 import { SignOutButton } from "@/components/sign-out-button";
 
@@ -358,22 +373,35 @@ export function ArchiveDrawer({
 
 interface StatsDrawerProps {
   meta: MetaStats;
+  solves: SolveRecord[];
   displayName: string;
   playerId: string;
   sessionUser: SessionUserInfo | null;
   onChangeDisplayName: (name: string) => void;
+  onStartPracticeCategory: (tier: Tier, category: string) => void;
   onClose: () => void;
+}
+
+function maskPhrase(phrase: string): string {
+  return phrase
+    .split(" ")
+    .map((word) => word.replace(/[A-Z]/g, "•"))
+    .join("  ");
 }
 
 export function StatsDrawer({
   meta,
+  solves,
   displayName,
   playerId,
   sessionUser,
   onChangeDisplayName,
+  onStartPracticeCategory,
   onClose,
 }: StatsDrawerProps) {
-  const [tab, setTab] = useState<"stats" | "leaderboard">("stats");
+  const [tab, setTab] = useState<"stats" | "phrasebook" | "leaderboard">("stats");
+  const [pbCategory, setPbCategory] = useState<string>("All");
+  const [pbTier, setPbTier] = useState<Tier | "all">("all");
   const [nameInput, setNameInput] = useState(
     displayName || sessionUser?.name || "",
   );
@@ -382,6 +410,23 @@ export function StatsDrawer({
   const [lbLoading, setLbLoading] = useState(false);
   const [lbSaving, setLbSaving] = useState(false);
   const [lbStatus, setLbStatus] = useState<string | null>(null);
+
+  const allPhrases = useMemo(() => getAllPhrases(), []);
+  const unlockedSet = useMemo(() => getUnlockedPhrases(solves), [solves]);
+  const filteredPhrases = useMemo(() => {
+    return allPhrases
+      .filter((entry) => {
+        if (pbCategory !== "All" && entry.category !== pbCategory) return false;
+        if (pbTier !== "all" && entry.tier !== pbTier) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const aUnlocked = unlockedSet.has(a.phrase) ? 1 : 0;
+        const bUnlocked = unlockedSet.has(b.phrase) ? 1 : 0;
+        if (aUnlocked !== bUnlocked) return bUnlocked - aUnlocked;
+        return a.phrase.localeCompare(b.phrase);
+      });
+  }, [allPhrases, pbCategory, pbTier, unlockedSet]);
 
   const myEntryId = sessionUser
     ? `user:${sessionUser.id}`
@@ -441,6 +486,7 @@ export function StatsDrawer({
           bestWarmupSec: meta.byTier.warmup.bestSeconds,
           bestStandardSec: meta.byTier.standard.bestSeconds,
           bestChallengeSec: meta.byTier.challenge.bestSeconds,
+          bestGeniusSec: meta.byTier.genius.bestSeconds,
         }),
       });
       const data = (await res.json()) as {
@@ -485,12 +531,18 @@ export function StatsDrawer({
             <Trophy className="h-5 w-5 text-[var(--primary)]" />
             <div>
               <h2 className="text-lg font-extrabold text-[var(--foreground)]">
-                {tab === "stats" ? meta.rankTitle : "Leaderboard"}
+                {tab === "stats"
+                  ? meta.rankTitle
+                  : tab === "phrasebook"
+                    ? "Phrasebook"
+                    : "Leaderboard"}
               </h2>
               <p className="text-xs text-[var(--muted)]">
                 {tab === "stats"
                   ? "Cumulative mastery — missed days never reset progress"
-                  : "Ranked by puzzles solved · Sign-in optional"}
+                  : tab === "phrasebook"
+                    ? `${unlockedSet.size} of ${allPhrases.length} idioms unlocked`
+                    : "Ranked by puzzles solved · Sign-in optional"}
               </p>
             </div>
           </div>
@@ -504,11 +556,11 @@ export function StatsDrawer({
           </button>
         </div>
 
-        {/* Trophy Menu Tabs: My Stats | Leaderboard */}
+        {/* Trophy Menu Tabs: My Stats | Phrasebook | Leaderboard */}
         <div
           role="tablist"
           aria-label="Trophy views"
-          className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1"
+          className="mb-4 grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1"
         >
           <button
             type="button"
@@ -526,16 +578,30 @@ export function StatsDrawer({
           <button
             type="button"
             role="tab"
+            aria-selected={tab === "phrasebook"}
+            onClick={() => setTab("phrasebook")}
+            className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl text-xs font-bold transition ${
+              tab === "phrasebook"
+                ? "bg-[var(--surface)] text-[var(--foreground)] shadow-xs"
+                : "text-[var(--muted)] hover:text-[var(--foreground)]"
+            }`}
+          >
+            <BookMarked className="h-3.5 w-3.5 text-[var(--primary)]" />
+            Phrases
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === "leaderboard"}
             onClick={() => setTab("leaderboard")}
-            className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
+            className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl text-xs font-bold transition ${
               tab === "leaderboard"
                 ? "bg-[var(--surface)] text-[var(--foreground)] shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
             }`}
           >
             <Crown className="h-3.5 w-3.5 text-[var(--end-bg)]" />
-            Leaderboard
+            Leaders
           </button>
         </div>
 
@@ -566,11 +632,11 @@ export function StatsDrawer({
             </div>
 
             {/* Best Times by Tier */}
-            <div className="mb-4 grid grid-cols-3 gap-2">
+            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {TIER_ORDER.map((t) => (
                 <div
                   key={t}
-                  className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-center"
+                  className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-2 py-2 text-center"
                 >
                   <div className="text-[10px] font-bold uppercase text-[var(--muted)]">
                     {TIER_CONFIG[t].label}
@@ -618,6 +684,135 @@ export function StatsDrawer({
               </div>
             </div>
           </>
+        ) : tab === "phrasebook" ? (
+          <div className="space-y-3">
+            {/* Progress Bar */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
+              <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
+                <span>Collection Progress</span>
+                <span className="font-mono text-[var(--primary)]">
+                  {unlockedSet.size} / {allPhrases.length}
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                <div
+                  className="h-full rounded-full bg-[var(--primary)] transition-all duration-300"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round((unlockedSet.size / Math.max(1, allPhrases.length)) * 100),
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {(["All", ...PHRASE_CATEGORIES] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setPbCategory(cat)}
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold transition active:scale-95 ${
+                    pbCategory === cat
+                      ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-ink)]"
+                      : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Tier Filter Pills + Quick Practice Action */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setPbTier("all")}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+                    pbTier === "all"
+                      ? "bg-[var(--surface-muted)] text-[var(--foreground)]"
+                      : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                  }`}
+                >
+                  All
+                </button>
+                {TIER_ORDER.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setPbTier(t)}
+                    className={`rounded-lg px-2 py-1 font-mono text-[11px] font-bold transition ${
+                      pbTier === t
+                        ? "bg-[var(--surface-muted)] text-[var(--foreground)]"
+                        : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                    }`}
+                  >
+                    {TIER_CONFIG[t].shortLabel}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onStartPracticeCategory(
+                    pbTier === "all" ? "standard" : pbTier,
+                    pbCategory,
+                  );
+                  onClose();
+                }}
+                className="flex items-center gap-1 rounded-xl bg-[var(--primary-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] transition hover:opacity-90 active:scale-95"
+              >
+                <Play className="h-3 w-3 fill-current" />
+                Practice
+              </button>
+            </div>
+
+            {/* Phrasebook Cards */}
+            <div className="max-h-72 space-y-1.5 overflow-y-auto pr-0.5">
+              {filteredPhrases.map((entry) => {
+                const isUnlocked = unlockedSet.has(entry.phrase);
+                return (
+                  <div
+                    key={entry.phrase}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ${
+                      isUnlocked
+                        ? "border-[var(--primary)]/50 bg-[var(--primary-soft)]/35"
+                        : "border-[var(--border)] bg-[var(--background)] opacity-75"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div
+                        className={`truncate font-bold ${
+                          isUnlocked
+                            ? "text-[var(--foreground)]"
+                            : "font-mono text-[11px] tracking-wider text-[var(--muted)]"
+                        }`}
+                      >
+                        {isUnlocked ? entry.phrase : maskPhrase(entry.phrase)}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[var(--muted)]">
+                        <span>{entry.category}</span>
+                        <span>·</span>
+                        <span className="font-mono">
+                          {TIER_CONFIG[entry.tier].label} ({TIER_CONFIG[entry.tier].shortLabel})
+                        </span>
+                      </div>
+                    </div>
+                    {isUnlocked ? (
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--start-soft)] text-[var(--start-bg)]">
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                    ) : (
+                      <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]/60" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         ) : (
           <div className="space-y-3">
             {/* Display Name Form — No Sign-in Required */}

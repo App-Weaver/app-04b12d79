@@ -302,13 +302,18 @@ export function LetterlineBoard({
   };
 
   const viewBoxSize = puzzle.size * 100;
-  const strokeWidth = puzzle.size === 4 ? 32 : puzzle.size === 5 ? 30 : 28;
+  const strokeWidth =
+    puzzle.size === 4 ? 32 : puzzle.size === 5 ? 30 : puzzle.size === 6 ? 28 : 26;
   const letterSizeClass =
     puzzle.size === 4
       ? "text-2xl sm:text-3xl"
       : puzzle.size === 5
         ? "text-xl sm:text-2xl"
-        : "text-lg sm:text-xl";
+        : puzzle.size === 6
+          ? "text-lg sm:text-xl"
+          : "text-base sm:text-lg";
+  const gridGapClass = puzzle.size >= 7 ? "gap-1" : "gap-1.5";
+  const tileRadiusClass = puzzle.size >= 7 ? "rounded-lg" : "rounded-xl";
 
   return (
     <div
@@ -428,7 +433,7 @@ export function LetterlineBoard({
         >
           {/* Tile Backgrounds Layer (z-0) */}
           <div
-            className="grid h-full w-full gap-1.5"
+            className={`grid h-full w-full ${gridGapClass}`}
             style={{
               gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))`,
               gridTemplateRows: `repeat(${puzzle.size}, minmax(0, 1fr))`,
@@ -458,7 +463,7 @@ export function LetterlineBoard({
                 return (
                   <div
                     key={`bg-${k}`}
-                    className={`rounded-xl border transition-colors duration-150 ${tileClass} ${
+                    className={`${tileRadiusClass} border transition-colors duration-150 ${tileClass} ${
                       isHinted ? "animate-hint-pulse" : ""
                     } ${isFocused ? "ring-2 ring-[var(--primary)]/50" : ""}`}
                   />
@@ -536,7 +541,7 @@ export function LetterlineBoard({
 
           {/* Uppercase Letter Glyphs & START/END Badges Layer — strictly ABOVE SVG (z-20) */}
           <div
-            className="pointer-events-none absolute inset-2 z-20 grid gap-1.5"
+            className={`pointer-events-none absolute inset-2 z-20 grid ${gridGapClass}`}
             style={{
               gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))`,
               gridTemplateRows: `repeat(${puzzle.size}, minmax(0, 1fr))`,
@@ -560,19 +565,35 @@ export function LetterlineBoard({
                     className="relative flex flex-col items-center justify-center rounded-xl"
                   >
                     {isStart && (
-                      <span className="absolute top-0.5 rounded-full bg-[var(--start-bg)] px-1.5 py-[1px] text-[8px] font-extrabold tracking-wider text-[var(--start-ink)] uppercase sm:top-1 sm:text-[9px]">
+                      <span
+                        className={`absolute top-0.5 rounded-full bg-[var(--start-bg)] py-[1px] font-extrabold tracking-wider text-[var(--start-ink)] uppercase ${
+                          puzzle.size >= 7
+                            ? "px-1 text-[6.5px] sm:text-[7.5px]"
+                            : "px-1.5 text-[8px] sm:top-1 sm:text-[9px]"
+                        }`}
+                      >
                         START
                       </span>
                     )}
                     {isEnd && (
-                      <span className="absolute top-0.5 rounded-full bg-[var(--end-bg)] px-1.5 py-[1px] text-[8px] font-extrabold tracking-wider text-[var(--end-ink)] uppercase sm:top-1 sm:text-[9px]">
+                      <span
+                        className={`absolute top-0.5 rounded-full bg-[var(--end-bg)] py-[1px] font-extrabold tracking-wider text-[var(--end-ink)] uppercase ${
+                          puzzle.size >= 7
+                            ? "px-1 text-[6.5px] sm:text-[7.5px]"
+                            : "px-1.5 text-[8px] sm:top-1 sm:text-[9px]"
+                        }`}
+                      >
                         END
                       </span>
                     )}
 
                     <span
                       className={`font-sans font-extrabold tracking-tight transition-transform duration-150 ${letterSizeClass} ${
-                        isStart || isEnd ? "mt-2.5 sm:mt-3" : ""
+                        isStart || isEnd
+                          ? puzzle.size >= 7
+                            ? "mt-2"
+                            : "mt-2.5 sm:mt-3"
+                          : ""
                       } ${
                         isCrossed
                           ? "scale-90 text-[var(--tile-crossed-ink)]"

@@ -6,6 +6,7 @@ export interface SolveRecord {
   mode: "daily" | "archive" | "unlimited";
   dateStr?: string | null;
   tier: Tier;
+  phrase?: string | null;
   solveSeconds: number;
   hintsUsed: number;
   solvedAt: string; // ISO timestamp
@@ -20,6 +21,7 @@ export interface LeaderboardEntry {
   bestWarmupSec: number | null;
   bestStandardSec: number | null;
   bestChallengeSec: number | null;
+  bestGeniusSec: number | null;
   updatedAt: string;
 }
 
@@ -45,6 +47,11 @@ export async function ensureLetterlineSchema(): Promise<boolean> {
   `;
 
   await sql`
+    ALTER TABLE letterline_solves
+    ADD COLUMN IF NOT EXISTS phrase TEXT
+  `;
+
+  await sql`
     CREATE INDEX IF NOT EXISTS idx_letterline_solves_user_date
     ON letterline_solves (user_id, date_str)
   `;
@@ -60,8 +67,14 @@ export async function ensureLetterlineSchema(): Promise<boolean> {
       best_warmup_sec INTEGER,
       best_standard_sec INTEGER,
       best_challenge_sec INTEGER,
+      best_genius_sec INTEGER,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
+  `;
+
+  await sql`
+    ALTER TABLE letterline_leaderboard
+    ADD COLUMN IF NOT EXISTS best_genius_sec INTEGER
   `;
 
   await sql`
@@ -88,6 +101,7 @@ export async function getLeaderboard(limit = 25): Promise<LeaderboardEntry[]> {
       best_warmup_sec,
       best_standard_sec,
       best_challenge_sec,
+      best_genius_sec,
       updated_at
     FROM letterline_leaderboard
     WHERE total_solved > 0
@@ -113,6 +127,10 @@ export async function getLeaderboard(limit = 25): Promise<LeaderboardEntry[]> {
       row.best_challenge_sec === null || row.best_challenge_sec === undefined
         ? null
         : Number(row.best_challenge_sec),
+    bestGeniusSec:
+      row.best_genius_sec === null || row.best_genius_sec === undefined
+        ? null
+        : Number(row.best_genius_sec),
     updatedAt:
       row.updated_at instanceof Date
         ? row.updated_at.toISOString()
@@ -130,6 +148,7 @@ export async function upsertLeaderboardEntry(entry: {
   bestWarmupSec: number | null;
   bestStandardSec: number | null;
   bestChallengeSec: number | null;
+  bestGeniusSec?: number | null;
 }): Promise<LeaderboardEntry[]> {
   const sql = getSql();
   if (!sql) return [];
@@ -146,6 +165,7 @@ export async function upsertLeaderboardEntry(entry: {
       best_warmup_sec,
       best_standard_sec,
       best_challenge_sec,
+      best_genius_sec,
       updated_at
     )
     VALUES (
@@ -158,6 +178,7 @@ export async function upsertLeaderboardEntry(entry: {
       ${entry.bestWarmupSec},
       ${entry.bestStandardSec},
       ${entry.bestChallengeSec},
+      ${entry.bestGeniusSec ?? null},
       NOW()
     )
     ON CONFLICT (id)
@@ -182,6 +203,11 @@ export async function upsertLeaderboardEntry(entry: {
         WHEN EXCLUDED.best_challenge_sec IS NULL THEN letterline_leaderboard.best_challenge_sec
         ELSE LEAST(letterline_leaderboard.best_challenge_sec, EXCLUDED.best_challenge_sec)
       END,
+      best_genius_sec = CASE
+        WHEN letterline_leaderboard.best_genius_sec IS NULL THEN EXCLUDED.best_genius_sec
+        WHEN EXCLUDED.best_genius_sec IS NULL THEN letterline_leaderboard.best_genius_sec
+        ELSE LEAST(letterline_leaderboard.best_genius_sec, EXCLUDED.best_genius_sec)
+      END,
       updated_at = NOW()
   `;
 
@@ -194,7 +220,7 @@ export async function getUserSolves(userId: string): Promise<SolveRecord[]> {
   await ensureLetterlineSchema();
 
   const rows = await sql`
-    SELECT puzzle_id, mode, date_str, tier, solve_seconds, hints_used, solved_at
+    SELECT puzzle_id, mode, date_str, tier, phrase, solve_seconds, hints_used, solved_at
     FROM letterline_solves
     WHERE user_id = ${userId}
     ORDER BY solved_at DESC
@@ -209,9 +235,13 @@ export async function getUserSolves(userId: string): Promise<SolveRecord[]> {
         : "daily",
     dateStr: row.date_str ? String(row.date_str) : null,
     tier:
-      row.tier === "warmup" || row.tier === "standard" || row.tier === "challenge"
+      row.tier === "warmup" ||
+      row.tier === "standard" ||
+      row.tier === "challenge" ||
+      row.tier === "genius"
         ? row.tier
         : "warmup",
+    phrase: row.phrase ? String(row.phrase) : null,
     solveSeconds: Number(row.solve_seconds) || 0,
     hintsUsed: Number(row.hints_used) || 0,
     solvedAt:
@@ -232,7 +262,7 @@ export async function upsertUserSolves(
   for (const s of solves.slice(0, 100)) {
     await sql`
       INSERT INTO letterline_solves (
-        user_id, puzzle_id, mode, date_str, tier, solve_seconds, hints_used, solved_at
+        user_id, puzzle_id, mode, date_str, tier, phrase, solve_seconds, hints_used, solved_at
       )
       VALUES (
         ${userId},
@@ -240,12 +270,14 @@ export async function upsertUserSolves(
         ${s.mode},
         ${s.dateStr ?? null},
         ${s.tier},
+        ${s.phrase ?? null},
         ${Math.max(0, Math.min(86400, Math.round(s.solveSeconds)))},
         ${Math.max(0, Math.min(999, Math.round(s.hintsUsed)))},
         ${s.solvedAt || new Date().toISOString()}
       )
       ON CONFLICT (user_id, puzzle_id)
       DO UPDATE SET
+        phrase = COALESCE(letterline_solves.phrase, EXCLUDED.phrase),
         solve_seconds = LEAST(letterline_solves.solve_seconds, EXCLUDED.solve_seconds),
         hints_used = LEAST(letterline_solves.hints_used, EXCLUDED.hints_used)
     `;

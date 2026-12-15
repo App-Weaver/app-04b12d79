@@ -15,6 +15,7 @@ type LeaderboardPostBody = {
   bestWarmupSec?: unknown;
   bestStandardSec?: unknown;
   bestChallengeSec?: unknown;
+  bestGeniusSec?: unknown;
 };
 
 function sanitizeInt(value: unknown, max = 100000): number {
@@ -102,6 +103,7 @@ export async function POST(request: Request) {
       bestWarmupSec: sanitizeNullableSec(body?.bestWarmupSec),
       bestStandardSec: sanitizeNullableSec(body?.bestStandardSec),
       bestChallengeSec: sanitizeNullableSec(body?.bestChallengeSec),
+      bestGeniusSec: sanitizeNullableSec(body?.bestGeniusSec),
     });
 
     return NextResponse.json({ configured: true, entryId, entries });

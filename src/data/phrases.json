@@ -1,256 +1,1637 @@
 [
-  { "phrase": "A DIME A DOZEN", "tier": "warmup", "category": "Common" },
-  { "phrase": "BIG PICTURE", "tier": "warmup", "category": "Perspective" },
-  { "phrase": "BREAK A LEG", "tier": "warmup", "category": "Theater" },
-  { "phrase": "BREAK THE ICE", "tier": "warmup", "category": "Social" },
-  { "phrase": "CALL IT A DAY", "tier": "warmup", "category": "Finish" },
-  { "phrase": "CALL IT EVEN", "tier": "warmup", "category": "Fairness" },
-  { "phrase": "CLEAR THE AIR", "tier": "warmup", "category": "Honesty" },
-  { "phrase": "COLD FEET", "tier": "warmup", "category": "Nerves" },
-  { "phrase": "CUT CORNERS", "tier": "warmup", "category": "Shortcuts" },
-  { "phrase": "DARK HORSE", "tier": "warmup", "category": "Surprise" },
-  { "phrase": "DEAD RINGER", "tier": "warmup", "category": "Lookalike" },
-  { "phrase": "DRAW A BLANK", "tier": "warmup", "category": "Memory" },
-  { "phrase": "EASY DOES IT", "tier": "warmup", "category": "Patience" },
-  { "phrase": "FAIR GAME", "tier": "warmup", "category": "Rules" },
-  { "phrase": "FAST ASLEEP", "tier": "warmup", "category": "Rest" },
-  { "phrase": "FINE PRINT", "tier": "warmup", "category": "Details" },
-  { "phrase": "FREE SPIRIT", "tier": "warmup", "category": "Freedom" },
-  { "phrase": "FULL CIRCLE", "tier": "warmup", "category": "Cycles" },
-  { "phrase": "GOOD SPORT", "tier": "warmup", "category": "Play" },
-  { "phrase": "GREEN THUMB", "tier": "warmup", "category": "Garden" },
-  { "phrase": "HALF BAKED", "tier": "warmup", "category": "Ideas" },
-  { "phrase": "HAND IN HAND", "tier": "warmup", "category": "Together" },
-  { "phrase": "HANG IN THERE", "tier": "warmup", "category": "Perseverance" },
-  { "phrase": "HARD TO BEAT", "tier": "warmup", "category": "Quality" },
-  { "phrase": "HEART OF GOLD", "tier": "warmup", "category": "Kindness" },
-  { "phrase": "HIGH SPIRITS", "tier": "warmup", "category": "Mood" },
-  { "phrase": "HIT THE HAY", "tier": "warmup", "category": "Sleep" },
-  { "phrase": "HIT THE ROAD", "tier": "warmup", "category": "Travel" },
-  { "phrase": "HOLD ON TIGHT", "tier": "warmup", "category": "Grip" },
-  { "phrase": "IN A NUTSHELL", "tier": "warmup", "category": "Brief" },
-  { "phrase": "IN FULL SWING", "tier": "warmup", "category": "Momentum" },
-  { "phrase": "IN HOT WATER", "tier": "warmup", "category": "Trouble" },
-  { "phrase": "IN THE BAG", "tier": "warmup", "category": "Certainty" },
-  { "phrase": "IN THE LOOP", "tier": "warmup", "category": "Informed" },
-  { "phrase": "KEEP IT REAL", "tier": "warmup", "category": "Honesty" },
-  { "phrase": "KEEP PACE", "tier": "warmup", "category": "Speed" },
-  { "phrase": "LAST STRAW", "tier": "warmup", "category": "Limits" },
-  { "phrase": "LIGHT YEARS", "tier": "warmup", "category": "Distance" },
-  { "phrase": "LONG SHOT", "tier": "warmup", "category": "Odds" },
-  { "phrase": "LOOSE ENDS", "tier": "warmup", "category": "Unfinished" },
-  { "phrase": "MAKE WAVES", "tier": "warmup", "category": "Impact" },
-  { "phrase": "MIND THE GAP", "tier": "warmup", "category": "Caution" },
-  { "phrase": "MISS THE BOAT", "tier": "warmup", "category": "Timing" },
-  { "phrase": "NEAT AS A PIN", "tier": "warmup", "category": "Tidy" },
-  { "phrase": "NO BIG DEAL", "tier": "warmup", "category": "Calm" },
-  { "phrase": "OFF THE HOOK", "tier": "warmup", "category": "Relief" },
-  { "phrase": "ON CLOUD NINE", "tier": "warmup", "category": "Joy" },
-  { "phrase": "ON THE BALL", "tier": "warmup", "category": "Alert" },
-  { "phrase": "ON THE DOT", "tier": "warmup", "category": "Punctual" },
-  { "phrase": "ON THE FENCE", "tier": "warmup", "category": "Undecided" },
-  { "phrase": "ON THE HOUSE", "tier": "warmup", "category": "Free" },
-  { "phrase": "ON THE NOSE", "tier": "warmup", "category": "Exact" },
-  { "phrase": "ON THIN ICE", "tier": "warmup", "category": "Risk" },
-  { "phrase": "OPEN BOOK", "tier": "warmup", "category": "Honest" },
-  { "phrase": "OUT OF HAND", "tier": "warmup", "category": "Chaos" },
-  { "phrase": "OVER THE MOON", "tier": "warmup", "category": "Delight" },
-  { "phrase": "PEACE OF MIND", "tier": "warmup", "category": "Calm" },
-  { "phrase": "PLAY IT BY EAR", "tier": "warmup", "category": "Improv" },
-  { "phrase": "PLAY IT COOL", "tier": "warmup", "category": "Composed" },
-  { "phrase": "PLAY IT SAFE", "tier": "warmup", "category": "Caution" },
-  { "phrase": "RED HERRING", "tier": "warmup", "category": "Distraction" },
-  { "phrase": "RING A BELL", "tier": "warmup", "category": "Memory" },
-  { "phrase": "ROCK THE BOAT", "tier": "warmup", "category": "Disrupt" },
-  { "phrase": "RULE OF THUMB", "tier": "warmup", "category": "Guideline" },
-  { "phrase": "SAFE AND SOUND", "tier": "warmup", "category": "Security" },
-  { "phrase": "SECOND WIND", "tier": "warmup", "category": "Energy" },
-  { "phrase": "SEE EYE TO EYE", "tier": "warmup", "category": "Agreement" },
-  { "phrase": "SILVER LINING", "tier": "warmup", "category": "Optimism" },
-  { "phrase": "SINK OR SWIM", "tier": "warmup", "category": "Challenge" },
-  { "phrase": "SLEEP ON IT", "tier": "warmup", "category": "Decisions" },
-  { "phrase": "SMALL TALK", "tier": "warmup", "category": "Chat" },
-  { "phrase": "SPILL THE TEA", "tier": "warmup", "category": "Gossip" },
-  { "phrase": "STAND TALL", "tier": "warmup", "category": "Pride" },
-  { "phrase": "SWEET TOOTH", "tier": "warmup", "category": "Craving" },
-  { "phrase": "TAKE A BOW", "tier": "warmup", "category": "Applause" },
-  { "phrase": "TIME FLIES", "tier": "warmup", "category": "Time" },
-  { "phrase": "TOP NOTCH", "tier": "warmup", "category": "Excellence" },
-  { "phrase": "TRUE BLUE", "tier": "warmup", "category": "Loyalty" },
-  { "phrase": "UP IN ARMS", "tier": "warmup", "category": "Protest" },
-  { "phrase": "UP IN THE AIR", "tier": "warmup", "category": "Uncertain" },
-  { "phrase": "WALK ON AIR", "tier": "warmup", "category": "Joy" },
-  { "phrase": "WHEN PIGS FLY", "tier": "warmup", "category": "Unlikely" },
-  { "phrase": "WHITE LIE", "tier": "warmup", "category": "Politeness" },
-  { "phrase": "WORD OF MOUTH", "tier": "warmup", "category": "Buzz" },
-
-  { "phrase": "A BIRD IN THE HAND", "tier": "standard", "category": "Wisdom" },
-  { "phrase": "A PIECE OF CAKE", "tier": "standard", "category": "Ease" },
-  { "phrase": "AT THE DROP OF A HAT", "tier": "standard", "category": "Instant" },
-  { "phrase": "BACK TO SQUARE ONE", "tier": "standard", "category": "Restart" },
-  { "phrase": "BACK TO THE WALL", "tier": "standard", "category": "Pressure" },
-  { "phrase": "BEAT AROUND THE BUSH", "tier": "standard", "category": "Indirect" },
-  { "phrase": "BEST OF BOTH WORLDS", "tier": "standard", "category": "Balance" },
-  { "phrase": "BIRDS OF A FEATHER", "tier": "standard", "category": "Kindred" },
-  { "phrase": "BITE THE BULLET", "tier": "standard", "category": "Courage" },
-  { "phrase": "BREAK THE BANK", "tier": "standard", "category": "Expense" },
-  { "phrase": "BRING HOME THE BACON", "tier": "standard", "category": "Work" },
-  { "phrase": "BURN YOUR BRIDGES", "tier": "standard", "category": "Finality" },
-  { "phrase": "BY HOOK OR BY CROOK", "tier": "standard", "category": "Resolve" },
-  { "phrase": "CAUGHT RED HANDED", "tier": "standard", "category": "Caught" },
-  { "phrase": "CHANGE OF HEART", "tier": "standard", "category": "Mindset" },
-  { "phrase": "CHASE RAINBOWS", "tier": "standard", "category": "Dreams" },
-  { "phrase": "COME RAIN OR SHINE", "tier": "standard", "category": "Commitment" },
-  { "phrase": "CROSS THAT BRIDGE", "tier": "standard", "category": "Later" },
-  { "phrase": "CRY OVER SPILT MILK", "tier": "standard", "category": "Regret" },
-  { "phrase": "CRYSTAL CLEAR", "tier": "standard", "category": "Clarity" },
-  { "phrase": "CUT TO THE CHASE", "tier": "standard", "category": "Direct" },
-  { "phrase": "DOWN TO THE WIRE", "tier": "standard", "category": "Deadline" },
-  { "phrase": "DROP IN THE BUCKET", "tier": "standard", "category": "Scale" },
-  { "phrase": "EASY COME EASY GO", "tier": "standard", "category": "Fortune" },
-  { "phrase": "ELEPHANT IN THE ROOM", "tier": "standard", "category": "Obvious" },
-  { "phrase": "EVERY NOW AND THEN", "tier": "standard", "category": "Occasional" },
-  { "phrase": "FACE THE MUSIC", "tier": "standard", "category": "Accountability" },
-  { "phrase": "FAIR AND SQUARE", "tier": "standard", "category": "Honest" },
-  { "phrase": "FIND YOUR FEET", "tier": "standard", "category": "Confidence" },
-  { "phrase": "FISH OUT OF WATER", "tier": "standard", "category": "Unfamiliar" },
-  { "phrase": "FIT AS A FIDDLE", "tier": "standard", "category": "Health" },
-  { "phrase": "FOOD FOR THOUGHT", "tier": "standard", "category": "Reflection" },
-  { "phrase": "FROM RAGS TO RICHES", "tier": "standard", "category": "Success" },
-  { "phrase": "GET OUT OF HAND", "tier": "standard", "category": "Control" },
-  { "phrase": "GET THE BALL ROLLING", "tier": "standard", "category": "Momentum" },
-  { "phrase": "GIVE ME A BREAK", "tier": "standard", "category": "Disbelief" },
-  { "phrase": "GO DOWN IN FLAMES", "tier": "standard", "category": "Failure" },
-  { "phrase": "GO THE EXTRA MILE", "tier": "standard", "category": "Effort" },
-  { "phrase": "GO WITH THE FLOW", "tier": "standard", "category": "Adapt" },
-  { "phrase": "HASTE MAKES WASTE", "tier": "standard", "category": "Care" },
-  { "phrase": "HAVE A FIELD DAY", "tier": "standard", "category": "Fun" },
-  { "phrase": "HEAD IN THE CLOUDS", "tier": "standard", "category": "Daydream" },
-  { "phrase": "HIT THE JACKPOT", "tier": "standard", "category": "Luck" },
-  { "phrase": "HOLD YOUR HORSES", "tier": "standard", "category": "Patience" },
-  { "phrase": "IN BLACK AND WHITE", "tier": "standard", "category": "Clear" },
-  { "phrase": "IN THE SAME BOAT", "tier": "standard", "category": "Solidarity" },
-  { "phrase": "KEEP AN EYE OUT", "tier": "standard", "category": "Watchful" },
-  { "phrase": "KEEP YOUR CHIN UP", "tier": "standard", "category": "Optimism" },
-  { "phrase": "KNOW THE ROPES", "tier": "standard", "category": "Experience" },
-  { "phrase": "LIKE TWO PEAS IN A POD", "tier": "standard", "category": "Alike" },
-  { "phrase": "LIVE AND LET LIVE", "tier": "standard", "category": "Tolerance" },
-  { "phrase": "LOSE YOUR MARBLES", "tier": "standard", "category": "Frazzled" },
-  { "phrase": "MAKE ENDS MEET", "tier": "standard", "category": "Budget" },
-  { "phrase": "NO PAIN NO GAIN", "tier": "standard", "category": "Effort" },
-  { "phrase": "NO STONE UNTURNED", "tier": "standard", "category": "Thorough" },
-  { "phrase": "NOT MY CUP OF TEA", "tier": "standard", "category": "Taste" },
-  { "phrase": "OFF THE BEATEN PATH", "tier": "standard", "category": "Adventure" },
-  { "phrase": "ON THE SAME PAGE", "tier": "standard", "category": "Aligned" },
-  { "phrase": "ONCE IN A BLUE MOON", "tier": "standard", "category": "Rare" },
-  { "phrase": "ONE IN A MILLION", "tier": "standard", "category": "Unique" },
-  { "phrase": "OUT OF THE BLUE", "tier": "standard", "category": "Surprise" },
-  { "phrase": "OUT OF THE WOODS", "tier": "standard", "category": "Safety" },
-  { "phrase": "OVER MY DEAD BODY", "tier": "standard", "category": "Refusal" },
-  { "phrase": "PAY THROUGH THE NOSE", "tier": "standard", "category": "Overpriced" },
-  { "phrase": "PLAY BY THE RULES", "tier": "standard", "category": "Fairness" },
-  { "phrase": "PULL SOME STRINGS", "tier": "standard", "category": "Influence" },
-  { "phrase": "PUT YOUR FOOT DOWN", "tier": "standard", "category": "Firmness" },
-  { "phrase": "RAIN ON MY PARADE", "tier": "standard", "category": "Spoil" },
-  { "phrase": "RISE AND SHINE", "tier": "standard", "category": "Morning" },
-  { "phrase": "SAVE FOR A RAINY DAY", "tier": "standard", "category": "Thrift" },
-  { "phrase": "SHORT AND SWEET", "tier": "standard", "category": "Concise" },
-  { "phrase": "SIT ON THE FENCE", "tier": "standard", "category": "Undecided" },
-  { "phrase": "SPEAK OF THE DEVIL", "tier": "standard", "category": "Coincidence" },
-  { "phrase": "SPILL THE BEANS", "tier": "standard", "category": "Secrets" },
-  { "phrase": "STEAL THE SHOW", "tier": "standard", "category": "Spotlight" },
-  { "phrase": "TAKE A RAIN CHECK", "tier": "standard", "category": "Postpone" },
-  { "phrase": "TAKE IT OR LEAVE IT", "tier": "standard", "category": "Ultimatum" },
-  { "phrase": "TEST THE WATERS", "tier": "standard", "category": "Explore" },
-  { "phrase": "THE COLD SHOULDER", "tier": "standard", "category": "Snub" },
-  { "phrase": "THE WHOLE NINE YARDS", "tier": "standard", "category": "All Out" },
-  { "phrase": "THROW IN THE TOWEL", "tier": "standard", "category": "Surrender" },
-  { "phrase": "TIME WILL TELL", "tier": "standard", "category": "Patience" },
-  { "phrase": "TIP OF THE ICEBERG", "tier": "standard", "category": "Hidden" },
-  { "phrase": "TO EACH THEIR OWN", "tier": "standard", "category": "Choice" },
-  { "phrase": "TRIAL AND ERROR", "tier": "standard", "category": "Learning" },
-  { "phrase": "TURN A BLIND EYE", "tier": "standard", "category": "Ignore" },
-  { "phrase": "UNDER THE WEATHER", "tier": "standard", "category": "Health" },
-  { "phrase": "WALK ON EGGSHELLS", "tier": "standard", "category": "Delicate" },
-  { "phrase": "WILD GOOSE CHASE", "tier": "standard", "category": "Pursuit" },
-  { "phrase": "WORTH EVERY PENNY", "tier": "standard", "category": "Value" },
-
-  { "phrase": "A BLESSING IN DISGUISE", "tier": "challenge", "category": "Fortune" },
-  { "phrase": "A PENNY FOR YOUR THOUGHTS", "tier": "challenge", "category": "Curiosity" },
-  { "phrase": "ALL GOOD THINGS MUST END", "tier": "challenge", "category": "Time" },
-  { "phrase": "ALL ROADS LEAD TO ROME", "tier": "challenge", "category": "Journey" },
-  { "phrase": "ALL THAT GLITTERS IS NOT GOLD", "tier": "challenge", "category": "Value" },
-  { "phrase": "BACK TO THE DRAWING BOARD", "tier": "challenge", "category": "Restart" },
-  { "phrase": "BARKING UP THE WRONG TREE", "tier": "challenge", "category": "Direction" },
-  { "phrase": "BETTER LATE THAN NEVER", "tier": "challenge", "category": "Timing" },
-  { "phrase": "BETTER SAFE THAN SORRY", "tier": "challenge", "category": "Caution" },
-  { "phrase": "BURN THE MIDNIGHT OIL", "tier": "challenge", "category": "Study" },
-  { "phrase": "BY THE SKIN OF YOUR TEETH", "tier": "challenge", "category": "Close Call" },
-  { "phrase": "COST AN ARM AND A LEG", "tier": "challenge", "category": "Price" },
-  { "phrase": "CROSS YOUR FINGERS", "tier": "challenge", "category": "Hope" },
-  { "phrase": "CURIOSITY KILLED THE CAT", "tier": "challenge", "category": "Caution" },
-  { "phrase": "EVERY DOG HAS ITS DAY", "tier": "challenge", "category": "Luck" },
-  { "phrase": "EVERY MAN FOR HIMSELF", "tier": "challenge", "category": "Solo" },
-  { "phrase": "FEATHER IN YOUR CAP", "tier": "challenge", "category": "Achievement" },
-  { "phrase": "FIRST COME FIRST SERVED", "tier": "challenge", "category": "Order" },
-  { "phrase": "FORGIVE AND FORGET", "tier": "challenge", "category": "Mercy" },
-  { "phrase": "FORTUNE FAVORS THE BOLD", "tier": "challenge", "category": "Courage" },
-  { "phrase": "GIVE THE BENEFIT OF THE DOUBT", "tier": "challenge", "category": "Trust" },
-  { "phrase": "GREAT MINDS THINK ALIKE", "tier": "challenge", "category": "Ideas" },
-  { "phrase": "HAVE THE TIME OF YOUR LIFE", "tier": "challenge", "category": "Joy" },
-  { "phrase": "HIT THE GROUND RUNNING", "tier": "challenge", "category": "Start" },
-  { "phrase": "HIT THE NAIL ON THE HEAD", "tier": "challenge", "category": "Accuracy" },
-  { "phrase": "HOME IS WHERE THE HEART IS", "tier": "challenge", "category": "Home" },
-  { "phrase": "HONESTY IS THE BEST POLICY", "tier": "challenge", "category": "Integrity" },
-  { "phrase": "IN ONE EAR AND OUT THE OTHER", "tier": "challenge", "category": "Forgetting" },
-  { "phrase": "IT IS NOT ROCKET SCIENCE", "tier": "challenge", "category": "Simple" },
-  { "phrase": "IT TAKES TWO TO TANGO", "tier": "challenge", "category": "Teamwork" },
-  { "phrase": "JUMP ON THE BANDWAGON", "tier": "challenge", "category": "Trend" },
-  { "phrase": "KEEP YOUR EYES ON THE PRIZE", "tier": "challenge", "category": "Focus" },
-  { "phrase": "KEEP YOUR FINGERS CROSSED", "tier": "challenge", "category": "Luck" },
-  { "phrase": "KILL TWO BIRDS WITH ONE STONE", "tier": "challenge", "category": "Efficiency" },
-  { "phrase": "KNOWLEDGE IS POWER", "tier": "challenge", "category": "Learning" },
-  { "phrase": "LEAVE NO STONE UNTURNED", "tier": "challenge", "category": "Thorough" },
-  { "phrase": "LET SLEEPING DOGS LIE", "tier": "challenge", "category": "Peace" },
-  { "phrase": "LET THE CAT OUT OF THE BAG", "tier": "challenge", "category": "Secrets" },
-  { "phrase": "LOOK BEFORE YOU LEAP", "tier": "challenge", "category": "Prudence" },
-  { "phrase": "MAKE A LONG STORY SHORT", "tier": "challenge", "category": "Brief" },
-  { "phrase": "MAKE HAY WHILE THE SUN SHINES", "tier": "challenge", "category": "Opportunity" },
-  { "phrase": "MISERY LOVES COMPANY", "tier": "challenge", "category": "Empathy" },
-  { "phrase": "MONEY DOES NOT GROW ON TREES", "tier": "challenge", "category": "Thrift" },
-  { "phrase": "NO TIME LIKE THE PRESENT", "tier": "challenge", "category": "Action" },
-  { "phrase": "OLD HABITS DIE HARD", "tier": "challenge", "category": "Routine" },
-  { "phrase": "ON THE TIP OF MY TONGUE", "tier": "challenge", "category": "Memory" },
-  { "phrase": "ONCE BITTEN TWICE SHY", "tier": "challenge", "category": "Caution" },
-  { "phrase": "OUT OF SIGHT OUT OF MIND", "tier": "challenge", "category": "Memory" },
-  { "phrase": "PATIENCE IS A VIRTUE", "tier": "challenge", "category": "Calm" },
-  { "phrase": "PRACTICE MAKES PERFECT", "tier": "challenge", "category": "Mastery" },
-  { "phrase": "PRACTICE WHAT YOU PREACH", "tier": "challenge", "category": "Integrity" },
-  { "phrase": "READ BETWEEN THE LINES", "tier": "challenge", "category": "Subtext" },
-  { "phrase": "ROME WAS NOT BUILT IN A DAY", "tier": "challenge", "category": "Craft" },
-  { "phrase": "SEEING IS BELIEVING", "tier": "challenge", "category": "Proof" },
-  { "phrase": "SLOW AND STEADY WINS THE RACE", "tier": "challenge", "category": "Endurance" },
-  { "phrase": "STILL WATERS RUN DEEP", "tier": "challenge", "category": "Depth" },
-  { "phrase": "STRAIGHT FROM THE HEART", "tier": "challenge", "category": "Sincere" },
-  { "phrase": "STRIKE WHILE THE IRON IS HOT", "tier": "challenge", "category": "Timing" },
-  { "phrase": "TAKE IT WITH A GRAIN OF SALT", "tier": "challenge", "category": "Skepticism" },
-  { "phrase": "THE BALL IS IN YOUR COURT", "tier": "challenge", "category": "Next Move" },
-  { "phrase": "THE BEST IS YET TO COME", "tier": "challenge", "category": "Optimism" },
-  { "phrase": "THE CALM BEFORE THE STORM", "tier": "challenge", "category": "Suspense" },
-  { "phrase": "THE DEVIL IS IN THE DETAILS", "tier": "challenge", "category": "Precision" },
-  { "phrase": "THE GRASS IS ALWAYS GREENER", "tier": "challenge", "category": "Perspective" },
-  { "phrase": "THE MORE THE MERRIER", "tier": "challenge", "category": "Welcome" },
-  { "phrase": "THE PROOF IS IN THE PUDDING", "tier": "challenge", "category": "Evidence" },
-  { "phrase": "THE SKY IS THE LIMIT", "tier": "challenge", "category": "Ambition" },
-  { "phrase": "THE WRITING IS ON THE WALL", "tier": "challenge", "category": "Warning" },
-  { "phrase": "THERE IS NO PLACE LIKE HOME", "tier": "challenge", "category": "Belonging" },
-  { "phrase": "THROUGH THE GRAPEVINE", "tier": "challenge", "category": "Rumor" },
-  { "phrase": "THROUGH THICK AND THIN", "tier": "challenge", "category": "Loyalty" },
-  { "phrase": "TIME HEALS ALL WOUNDS", "tier": "challenge", "category": "Healing" },
-  { "phrase": "TURN OVER A NEW LEAF", "tier": "challenge", "category": "Growth" },
-  { "phrase": "TWO HEADS ARE BETTER THAN ONE", "tier": "challenge", "category": "Teamwork" },
-  { "phrase": "TWO WRONGS DO NOT MAKE A RIGHT", "tier": "challenge", "category": "Ethics" },
-  { "phrase": "VARIETY IS THE SPICE OF LIFE", "tier": "challenge", "category": "Diversity" },
-  { "phrase": "YOU CAN SAY THAT AGAIN", "tier": "challenge", "category": "Agreement" },
-  { "phrase": "YOU LIVE AND YOU LEARN", "tier": "challenge", "category": "Wisdom" }
+  {
+    "phrase": "A DIME A DOZEN",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "BIG PICTURE",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "BREAK A LEG",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "BREAK THE ICE",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "CALL IT A DAY",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "CALL IT EVEN",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "CLEAR THE AIR",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "COLD FEET",
+    "tier": "warmup",
+    "category": "Courage"
+  },
+  {
+    "phrase": "CUT CORNERS",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "DARK HORSE",
+    "tier": "warmup",
+    "category": "Nature"
+  },
+  {
+    "phrase": "DEAD RINGER",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "DRAW A BLANK",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "EASY DOES IT",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "FAIR GAME",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "FAST ASLEEP",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "FINE PRINT",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "FREE SPIRIT",
+    "tier": "warmup",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "FULL CIRCLE",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "GOOD SPORT",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "GREEN THUMB",
+    "tier": "warmup",
+    "category": "Nature"
+  },
+  {
+    "phrase": "HALF BAKED",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "HAND IN HAND",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "HANG IN THERE",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "HARD TO BEAT",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "HEART OF GOLD",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "HIGH SPIRITS",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "HIT THE HAY",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "HIT THE ROAD",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "HOLD ON TIGHT",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "IN A NUTSHELL",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "IN FULL SWING",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "IN HOT WATER",
+    "tier": "warmup",
+    "category": "Nature"
+  },
+  {
+    "phrase": "IN THE BAG",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "IN THE LOOP",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "KEEP IT REAL",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "KEEP PACE",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "LAST STRAW",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "LIGHT YEARS",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "LONG SHOT",
+    "tier": "warmup",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "LOOSE ENDS",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "MAKE WAVES",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "MIND THE GAP",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "MISS THE BOAT",
+    "tier": "warmup",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "NEAT AS A PIN",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "NO BIG DEAL",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "OFF THE HOOK",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "ON CLOUD NINE",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "ON THE BALL",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "ON THE DOT",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "ON THE FENCE",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "ON THE HOUSE",
+    "tier": "warmup",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "ON THE NOSE",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "ON THIN ICE",
+    "tier": "warmup",
+    "category": "Courage"
+  },
+  {
+    "phrase": "OPEN BOOK",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "OUT OF HAND",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "OVER THE MOON",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "PEACE OF MIND",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "PLAY IT BY EAR",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "PLAY IT COOL",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "PLAY IT SAFE",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "RED HERRING",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "RING A BELL",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "ROCK THE BOAT",
+    "tier": "warmup",
+    "category": "Nature"
+  },
+  {
+    "phrase": "RULE OF THUMB",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "SAFE AND SOUND",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "SECOND WIND",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "SEE EYE TO EYE",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "SILVER LINING",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "SINK OR SWIM",
+    "tier": "warmup",
+    "category": "Courage"
+  },
+  {
+    "phrase": "SLEEP ON IT",
+    "tier": "warmup",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "SMALL TALK",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "SPILL THE TEA",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "STAND TALL",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "SWEET TOOTH",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "TAKE A BOW",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "TIME FLIES",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "TOP NOTCH",
+    "tier": "warmup",
+    "category": "Effort"
+  },
+  {
+    "phrase": "TRUE BLUE",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "UP IN ARMS",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "UP IN THE AIR",
+    "tier": "warmup",
+    "category": "Nature"
+  },
+  {
+    "phrase": "WALK ON AIR",
+    "tier": "warmup",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "WHEN PIGS FLY",
+    "tier": "warmup",
+    "category": "Common"
+  },
+  {
+    "phrase": "WHITE LIE",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "WORD OF MOUTH",
+    "tier": "warmup",
+    "category": "Social"
+  },
+  {
+    "phrase": "A BIRD IN THE HAND",
+    "tier": "standard",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "A PIECE OF CAKE",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "AT THE DROP OF A HAT",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "BACK TO SQUARE ONE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "BACK TO THE WALL",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "BEAT AROUND THE BUSH",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "BEST OF BOTH WORLDS",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "BIRDS OF A FEATHER",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "BITE THE BULLET",
+    "tier": "standard",
+    "category": "Courage"
+  },
+  {
+    "phrase": "BREAK THE BANK",
+    "tier": "standard",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "BRING HOME THE BACON",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "BURN YOUR BRIDGES",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "BY HOOK OR BY CROOK",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "CAUGHT RED HANDED",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "CHANGE OF HEART",
+    "tier": "standard",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "CHASE RAINBOWS",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "COME RAIN OR SHINE",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "CROSS THAT BRIDGE",
+    "tier": "standard",
+    "category": "Social"
+  },
+  {
+    "phrase": "CRY OVER SPILT MILK",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "CRYSTAL CLEAR",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "CUT TO THE CHASE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "DOWN TO THE WIRE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "DROP IN THE BUCKET",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "EASY COME EASY GO",
+    "tier": "standard",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "ELEPHANT IN THE ROOM",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "EVERY NOW AND THEN",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "FACE THE MUSIC",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "FAIR AND SQUARE",
+    "tier": "standard",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "FIND YOUR FEET",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "FISH OUT OF WATER",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "FIT AS A FIDDLE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "FOOD FOR THOUGHT",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "FROM RAGS TO RICHES",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "GET OUT OF HAND",
+    "tier": "standard",
+    "category": "Social"
+  },
+  {
+    "phrase": "GET THE BALL ROLLING",
+    "tier": "standard",
+    "category": "Effort"
+  },
+  {
+    "phrase": "GIVE ME A BREAK",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "GO DOWN IN FLAMES",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "GO THE EXTRA MILE",
+    "tier": "standard",
+    "category": "Effort"
+  },
+  {
+    "phrase": "GO WITH THE FLOW",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "HASTE MAKES WASTE",
+    "tier": "standard",
+    "category": "Effort"
+  },
+  {
+    "phrase": "HAVE A FIELD DAY",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "HEAD IN THE CLOUDS",
+    "tier": "standard",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "HIT THE JACKPOT",
+    "tier": "standard",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "HOLD YOUR HORSES",
+    "tier": "standard",
+    "category": "Effort"
+  },
+  {
+    "phrase": "IN BLACK AND WHITE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "IN THE SAME BOAT",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "KEEP AN EYE OUT",
+    "tier": "standard",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "KEEP YOUR CHIN UP",
+    "tier": "standard",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "KNOW THE ROPES",
+    "tier": "standard",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "LIKE TWO PEAS IN A POD",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "LIVE AND LET LIVE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "LOSE YOUR MARBLES",
+    "tier": "standard",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "MAKE ENDS MEET",
+    "tier": "standard",
+    "category": "Social"
+  },
+  {
+    "phrase": "NO PAIN NO GAIN",
+    "tier": "standard",
+    "category": "Effort"
+  },
+  {
+    "phrase": "NO STONE UNTURNED",
+    "tier": "standard",
+    "category": "Effort"
+  },
+  {
+    "phrase": "NOT MY CUP OF TEA",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "OFF THE BEATEN PATH",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "ON THE SAME PAGE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "ONCE IN A BLUE MOON",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "ONE IN A MILLION",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "OUT OF THE BLUE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "OUT OF THE WOODS",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "OVER MY DEAD BODY",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "PAY THROUGH THE NOSE",
+    "tier": "standard",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "PLAY BY THE RULES",
+    "tier": "standard",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "PULL SOME STRINGS",
+    "tier": "standard",
+    "category": "Effort"
+  },
+  {
+    "phrase": "PUT YOUR FOOT DOWN",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "RAIN ON MY PARADE",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "RISE AND SHINE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "SAVE FOR A RAINY DAY",
+    "tier": "standard",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "SHORT AND SWEET",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "SIT ON THE FENCE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "SPEAK OF THE DEVIL",
+    "tier": "standard",
+    "category": "Social"
+  },
+  {
+    "phrase": "SPILL THE BEANS",
+    "tier": "standard",
+    "category": "Social"
+  },
+  {
+    "phrase": "STEAL THE SHOW",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "TAKE A RAIN CHECK",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "TAKE IT OR LEAVE IT",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "TEST THE WATERS",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "THE COLD SHOULDER",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "THE WHOLE NINE YARDS",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "THROW IN THE TOWEL",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "TIME WILL TELL",
+    "tier": "standard",
+    "category": "Effort"
+  },
+  {
+    "phrase": "TIP OF THE ICEBERG",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "TO EACH THEIR OWN",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "TRIAL AND ERROR",
+    "tier": "standard",
+    "category": "Effort"
+  },
+  {
+    "phrase": "TURN A BLIND EYE",
+    "tier": "standard",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "UNDER THE WEATHER",
+    "tier": "standard",
+    "category": "Nature"
+  },
+  {
+    "phrase": "WALK ON EGGSHELLS",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "WILD GOOSE CHASE",
+    "tier": "standard",
+    "category": "Common"
+  },
+  {
+    "phrase": "WORTH EVERY PENNY",
+    "tier": "standard",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "A BLESSING IN DISGUISE",
+    "tier": "challenge",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "A PENNY FOR YOUR THOUGHTS",
+    "tier": "challenge",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "ALL GOOD THINGS MUST END",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "ALL ROADS LEAD TO ROME",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "ALL THAT GLITTERS IS NOT GOLD",
+    "tier": "challenge",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "BACK TO THE DRAWING BOARD",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "BARKING UP THE WRONG TREE",
+    "tier": "challenge",
+    "category": "Nature"
+  },
+  {
+    "phrase": "BETTER LATE THAN NEVER",
+    "tier": "challenge",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "BETTER SAFE THAN SORRY",
+    "tier": "challenge",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "BURN THE MIDNIGHT OIL",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "BY THE SKIN OF YOUR TEETH",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "COST AN ARM AND A LEG",
+    "tier": "challenge",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "CROSS YOUR FINGERS",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "CURIOSITY KILLED THE CAT",
+    "tier": "challenge",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "EVERY DOG HAS ITS DAY",
+    "tier": "challenge",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "EVERY MAN FOR HIMSELF",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "FEATHER IN YOUR CAP",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "FIRST COME FIRST SERVED",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "FORGIVE AND FORGET",
+    "tier": "challenge",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "FORTUNE FAVORS THE BOLD",
+    "tier": "challenge",
+    "category": "Courage"
+  },
+  {
+    "phrase": "GIVE THE BENEFIT OF THE DOUBT",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "GREAT MINDS THINK ALIKE",
+    "tier": "challenge",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "HAVE THE TIME OF YOUR LIFE",
+    "tier": "challenge",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "HIT THE GROUND RUNNING",
+    "tier": "challenge",
+    "category": "Nature"
+  },
+  {
+    "phrase": "HIT THE NAIL ON THE HEAD",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "HOME IS WHERE THE HEART IS",
+    "tier": "challenge",
+    "category": "Social"
+  },
+  {
+    "phrase": "HONESTY IS THE BEST POLICY",
+    "tier": "challenge",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "IN ONE EAR AND OUT THE OTHER",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "IT IS NOT ROCKET SCIENCE",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "IT TAKES TWO TO TANGO",
+    "tier": "challenge",
+    "category": "Social"
+  },
+  {
+    "phrase": "JUMP ON THE BANDWAGON",
+    "tier": "challenge",
+    "category": "Courage"
+  },
+  {
+    "phrase": "KEEP YOUR EYES ON THE PRIZE",
+    "tier": "challenge",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "KEEP YOUR FINGERS CROSSED",
+    "tier": "challenge",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "KILL TWO BIRDS WITH ONE STONE",
+    "tier": "challenge",
+    "category": "Nature"
+  },
+  {
+    "phrase": "KNOWLEDGE IS POWER",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "LEAVE NO STONE UNTURNED",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "LET SLEEPING DOGS LIE",
+    "tier": "challenge",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "LET THE CAT OUT OF THE BAG",
+    "tier": "challenge",
+    "category": "Social"
+  },
+  {
+    "phrase": "LOOK BEFORE YOU LEAP",
+    "tier": "challenge",
+    "category": "Courage"
+  },
+  {
+    "phrase": "MAKE A LONG STORY SHORT",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "MAKE HAY WHILE THE SUN SHINES",
+    "tier": "challenge",
+    "category": "Nature"
+  },
+  {
+    "phrase": "MISERY LOVES COMPANY",
+    "tier": "challenge",
+    "category": "Social"
+  },
+  {
+    "phrase": "MONEY DOES NOT GROW ON TREES",
+    "tier": "challenge",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "NO TIME LIKE THE PRESENT",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "OLD HABITS DIE HARD",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "ON THE TIP OF MY TONGUE",
+    "tier": "challenge",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "ONCE BITTEN TWICE SHY",
+    "tier": "challenge",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "OUT OF SIGHT OUT OF MIND",
+    "tier": "challenge",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "PATIENCE IS A VIRTUE",
+    "tier": "challenge",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "PRACTICE MAKES PERFECT",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "PRACTICE WHAT YOU PREACH",
+    "tier": "challenge",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "READ BETWEEN THE LINES",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "ROME WAS NOT BUILT IN A DAY",
+    "tier": "challenge",
+    "category": "Nature"
+  },
+  {
+    "phrase": "SEEING IS BELIEVING",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "SLOW AND STEADY WINS THE RACE",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "STILL WATERS RUN DEEP",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "STRAIGHT FROM THE HEART",
+    "tier": "challenge",
+    "category": "Social"
+  },
+  {
+    "phrase": "STRIKE WHILE THE IRON IS HOT",
+    "tier": "challenge",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "TAKE IT WITH A GRAIN OF SALT",
+    "tier": "challenge",
+    "category": "Nature"
+  },
+  {
+    "phrase": "THE BALL IS IN YOUR COURT",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "THE BEST IS YET TO COME",
+    "tier": "challenge",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "THE CALM BEFORE THE STORM",
+    "tier": "challenge",
+    "category": "Nature"
+  },
+  {
+    "phrase": "THE DEVIL IS IN THE DETAILS",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "THE GRASS IS ALWAYS GREENER",
+    "tier": "challenge",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "THE MORE THE MERRIER",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "THE PROOF IS IN THE PUDDING",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "THE SKY IS THE LIMIT",
+    "tier": "challenge",
+    "category": "Nature"
+  },
+  {
+    "phrase": "THE WRITING IS ON THE WALL",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "THERE IS NO PLACE LIKE HOME",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "THROUGH THE GRAPEVINE",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "THROUGH THICK AND THIN",
+    "tier": "challenge",
+    "category": "Social"
+  },
+  {
+    "phrase": "TIME HEALS ALL WOUNDS",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "TURN OVER A NEW LEAF",
+    "tier": "challenge",
+    "category": "Nature"
+  },
+  {
+    "phrase": "TWO HEADS ARE BETTER THAN ONE",
+    "tier": "challenge",
+    "category": "Social"
+  },
+  {
+    "phrase": "TWO WRONGS DO NOT MAKE A RIGHT",
+    "tier": "challenge",
+    "category": "Effort"
+  },
+  {
+    "phrase": "VARIETY IS THE SPICE OF LIFE",
+    "tier": "challenge",
+    "category": "Common"
+  },
+  {
+    "phrase": "YOU CAN SAY THAT AGAIN",
+    "tier": "challenge",
+    "category": "Social"
+  },
+  {
+    "phrase": "YOU LIVE AND YOU LEARN",
+    "tier": "challenge",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "ACTIONS SPEAK LOUDER THAN WORDS",
+    "tier": "genius",
+    "category": "Common"
+  },
+  {
+    "phrase": "EVERY CLOUD HAS A SILVER LINING",
+    "tier": "genius",
+    "category": "Common"
+  },
+  {
+    "phrase": "THE EARLY BIRD CATCHES THE WORM",
+    "tier": "genius",
+    "category": "Nature"
+  },
+  {
+    "phrase": "YOU CANNOT JUDGE A BOOK BY ITS COVER",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "ROME WAS NOT BUILT IN A SINGLE DAY",
+    "tier": "genius",
+    "category": "Effort"
+  },
+  {
+    "phrase": "THE PEN IS MIGHTIER THAN THE SWORD",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "A PICTURE IS WORTH A THOUSAND WORDS",
+    "tier": "genius",
+    "category": "Common"
+  },
+  {
+    "phrase": "ALL THAT GLITTERS IS NOT PURE GOLD",
+    "tier": "genius",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "BIRDS OF A FEATHER FLOCK TOGETHER",
+    "tier": "genius",
+    "category": "Nature"
+  },
+  {
+    "phrase": "CURIOSITY KILLED THE CLEVER CAT",
+    "tier": "genius",
+    "category": "Nature"
+  },
+  {
+    "phrase": "THE GRASS IS ALWAYS GREENER OVER THERE",
+    "tier": "genius",
+    "category": "Nature"
+  },
+  {
+    "phrase": "A WATCHED POT NEVER STARTS TO BOIL",
+    "tier": "genius",
+    "category": "Effort"
+  },
+  {
+    "phrase": "BETTER LATE THAN NEVER ARRIVING",
+    "tier": "genius",
+    "category": "Common"
+  },
+  {
+    "phrase": "NECESSITY IS THE MOTHER OF INVENTION",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "TOO MANY COOKS SPOIL THE RICH BROTH",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "WHEN IN ROME DO AS THE ROMANS DO",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "ABSENCE MAKES THE HEART GROW FONDER",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "A FRIEND IN NEED IS A FRIEND INDEED",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "A JOURNEY OF A THOUSAND MILES BEGINS",
+    "tier": "genius",
+    "category": "Effort"
+  },
+  {
+    "phrase": "A ROLLING STONE GATHERS NO GREEN MOSS",
+    "tier": "genius",
+    "category": "Nature"
+  },
+  {
+    "phrase": "BEAUTY IS IN THE EYE OF THE BEHOLDER",
+    "tier": "genius",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "CLEANLINESS IS NEXT TO GODLINESS",
+    "tier": "genius",
+    "category": "Common"
+  },
+  {
+    "phrase": "DO NOT PUT ALL YOUR EGGS IN ONE BASKET",
+    "tier": "genius",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "EASY COME AND JUST AS EASY TO GO",
+    "tier": "genius",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "FAMILIARITY BREEDS QUIET CONTEMPT",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "GOOD THINGS COME TO THOSE WHO WAIT",
+    "tier": "genius",
+    "category": "Effort"
+  },
+  {
+    "phrase": "HONESTY IS ALWAYS THE BEST POLICY",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "IF IT IS NOT BROKEN DO NOT FIX IT",
+    "tier": "genius",
+    "category": "Common"
+  },
+  {
+    "phrase": "KEEP YOUR FRIENDS CLOSE AT ALL TIMES",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "LAUGHTER IS ALWAYS THE BEST MEDICINE",
+    "tier": "genius",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "LOOK BEFORE YOU TAKE A GREAT LEAP",
+    "tier": "genius",
+    "category": "Courage"
+  },
+  {
+    "phrase": "MAKE HAY WHILE THE BRIGHT SUN SHINES",
+    "tier": "genius",
+    "category": "Nature"
+  },
+  {
+    "phrase": "NO MAN IS AN ISLAND UNTO HIMSELF",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "ONE GOOD TURN DESERVES ANOTHER ONE",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "OUT OF SIGHT AND SOON OUT OF MIND",
+    "tier": "genius",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "SLOW AND STEADY ALWAYS WINS THE RACE",
+    "tier": "genius",
+    "category": "Effort"
+  },
+  {
+    "phrase": "STILL WATERS ALWAYS RUN VERY DEEP",
+    "tier": "genius",
+    "category": "Nature"
+  },
+  {
+    "phrase": "STRIKE WHILE THE HOT IRON GLOWS",
+    "tier": "genius",
+    "category": "Courage"
+  },
+  {
+    "phrase": "THE SQUEAKY WHEEL GETS THE GREASE",
+    "tier": "genius",
+    "category": "Common"
+  },
+  {
+    "phrase": "THERE IS NO PLACE QUITE LIKE HOME",
+    "tier": "genius",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "TIME HEALS ALMOST EVERY DEEP WOUND",
+    "tier": "genius",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "TWO HEADS ARE BETTER THAN JUST ONE",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "VARIETY IS THE TRUE SPICE OF LIFE",
+    "tier": "genius",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "WHERE THERE IS A WILL THERE IS A WAY",
+    "tier": "genius",
+    "category": "Courage"
+  },
+  {
+    "phrase": "YOU REAP EXACTLY WHAT YOU HAVE SOWN",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "A PENNY SAVED IS A PENNY WELL EARNED",
+    "tier": "genius",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "A STITCH IN TIME SAVES NINE MORE",
+    "tier": "genius",
+    "category": "Effort"
+  },
+  {
+    "phrase": "BARKING DOGS SELDOM EVER BITE YOU",
+    "tier": "genius",
+    "category": "Nature"
+  },
+  {
+    "phrase": "BLOOD IS ALWAYS THICKER THAN WATER",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "CHARITY ALWAYS BEGINS RIGHT AT HOME",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "CROSS THAT BRIDGE WHEN YOU COME TO IT",
+    "tier": "genius",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "DO NOT BITE THE HAND THAT FEEDS YOU",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "DO NOT CRY OVER FRESH SPILLED MILK",
+    "tier": "genius",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "EVERY DOG WILL HAVE ITS OWN GOOD DAY",
+    "tier": "genius",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "FOOLS RUSH IN WHERE ANGELS FEAR TO TREAD",
+    "tier": "genius",
+    "category": "Courage"
+  },
+  {
+    "phrase": "FORTUNE ALWAYS FAVORS THE TRULY BOLD",
+    "tier": "genius",
+    "category": "Courage"
+  },
+  {
+    "phrase": "GREAT MINDS OFTEN THINK VERY ALIKE",
+    "tier": "genius",
+    "category": "Mindset"
+  },
+  {
+    "phrase": "HASTE ALMOST ALWAYS MAKES BIG WASTE",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "HOPE FOR THE BEST PREPARE FOR WORST",
+    "tier": "genius",
+    "category": "Courage"
+  },
+  {
+    "phrase": "IGNORANCE CAN SOMETIMES BE PURE BLISS",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "IT TAKES TWO PEOPLE TO DO THE TANGO",
+    "tier": "genius",
+    "category": "Social"
+  },
+  {
+    "phrase": "KNOWLEDGE ITSELF IS GREATEST POWER",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "LEAVE NO SINGLE STONE LEFT UNTURNED",
+    "tier": "genius",
+    "category": "Effort"
+  },
+  {
+    "phrase": "MIGHTY OAKS FROM LITTLE ACORNS GROW",
+    "tier": "genius",
+    "category": "Nature"
+  },
+  {
+    "phrase": "MONEY DOES NOT GROW ON GREEN TREES",
+    "tier": "genius",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "NOTHING VENTURED MEANS NOTHING GAINED",
+    "tier": "genius",
+    "category": "Courage"
+  },
+  {
+    "phrase": "ONCE BITTEN AND THEN TWICE AS SHY",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "OPPORTUNITY SELDOM KNOCKS TWICE",
+    "tier": "genius",
+    "category": "Fortune"
+  },
+  {
+    "phrase": "PATIENCE IS ALWAYS A NOBLE VIRTUE",
+    "tier": "genius",
+    "category": "Effort"
+  },
+  {
+    "phrase": "PREVENTION IS BETTER THAN ANY CURE",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "THE PROOF OF THE PUDDING IS IN EATING",
+    "tier": "genius",
+    "category": "Common"
+  },
+  {
+    "phrase": "THE ROAD TO SUCCESS IS ALWAYS UPHILL",
+    "tier": "genius",
+    "category": "Courage"
+  },
+  {
+    "phrase": "WHEN THE GOING GETS TOUGH KEEP GOING",
+    "tier": "genius",
+    "category": "Courage"
+  },
+  {
+    "phrase": "WISDOM BEGINS WITH QUIET WONDER",
+    "tier": "genius",
+    "category": "Wisdom"
+  },
+  {
+    "phrase": "YOU CANNOT MAKE AN OMELETTE WITHOUT EGGS",
+    "tier": "genius",
+    "category": "Common"
+  }
 ]

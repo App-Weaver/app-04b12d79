@@ -135,6 +135,7 @@ export function mergeSolves(
     } else {
       map.set(s.puzzleId, {
         ...existing,
+        phrase: existing.phrase ?? s.phrase ?? null,
         solveSeconds: Math.min(existing.solveSeconds, s.solveSeconds),
         hintsUsed: Math.min(existing.hintsUsed, s.hintsUsed),
         solvedAt:

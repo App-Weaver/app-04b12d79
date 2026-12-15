@@ -1,4 +1,4 @@
-export type Tier = "warmup" | "standard" | "challenge";
+export type Tier = "warmup" | "standard" | "challenge" | "genius";
 
 export interface TierConfig {
   tier: Tier;
@@ -38,9 +38,31 @@ export const TIER_CONFIG: Record<Tier, TierConfig> = {
     maxLetters: 24,
     subtitle: "6×6 · Classic proverbs",
   },
+  genius: {
+    tier: "genius",
+    label: "Genius",
+    shortLabel: "7×7",
+    gridSize: 7,
+    minLetters: 24,
+    maxLetters: 34,
+    subtitle: "7×7 · Master proverbs",
+  },
 };
 
-export const TIER_ORDER: Tier[] = ["warmup", "standard", "challenge"];
+export const TIER_ORDER: Tier[] = ["warmup", "standard", "challenge", "genius"];
+
+export const PHRASE_CATEGORIES = [
+  "Common",
+  "Wisdom",
+  "Courage",
+  "Nature",
+  "Social",
+  "Effort",
+  "Fortune",
+  "Mindset",
+] as const;
+
+export type PhraseCategory = (typeof PHRASE_CATEGORIES)[number];
 
 export interface Coord {
   r: number;

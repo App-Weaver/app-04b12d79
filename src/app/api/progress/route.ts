@@ -8,7 +8,7 @@ import {
 } from "@/lib/letterline-db";
 
 const VALID_MODES = new Set(["daily", "archive", "unlimited"]);
-const VALID_TIERS = new Set(["warmup", "standard", "challenge"]);
+const VALID_TIERS = new Set(["warmup", "standard", "challenge", "genius"]);
 
 function sanitizeSolves(raw: unknown): SolveRecord[] {
   if (!Array.isArray(raw)) return [];
@@ -29,6 +29,10 @@ function sanitizeSolves(raw: unknown): SolveRecord[] {
       typeof rec.dateStr === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rec.dateStr)
         ? rec.dateStr
         : null;
+    const phrase =
+      typeof rec.phrase === "string" && rec.phrase.trim().length > 0
+        ? rec.phrase.trim().slice(0, 120)
+        : null;
     const solveSeconds =
       typeof rec.solveSeconds === "number" && Number.isFinite(rec.solveSeconds)
         ? Math.max(0, Math.min(86400, Math.round(rec.solveSeconds)))
@@ -47,6 +51,7 @@ function sanitizeSolves(raw: unknown): SolveRecord[] {
       mode,
       dateStr,
       tier,
+      phrase,
       solveSeconds,
       hintsUsed,
       solvedAt,

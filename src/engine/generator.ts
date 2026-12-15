@@ -10,6 +10,7 @@ const PHRASES_BY_TIER: Record<Tier, PhraseEntry[]> = {
   warmup: PHRASES.filter((p) => p.tier === "warmup"),
   standard: PHRASES.filter((p) => p.tier === "standard"),
   challenge: PHRASES.filter((p) => p.tier === "challenge"),
+  genius: PHRASES.filter((p) => p.tier === "genius"),
 };
 
 // English frequency-weighted decoy pool (excludes Q, X, Z, J to avoid awkward clusters)
@@ -53,6 +54,12 @@ export function getAllPhrases(): readonly PhraseEntry[] {
   return PHRASES;
 }
 
+export function getCategories(): string[] {
+  const seen = new Set<string>();
+  for (const p of PHRASES) seen.add(p.category);
+  return Array.from(seen).sort();
+}
+
 export function parsePhrase(phrase: string): {
   letters: string;
   wordLengths: number[];
@@ -92,7 +99,7 @@ function generateSelfAvoidingPath(
     const path: Coord[] = [start];
     visited[start.r * size + start.c] = 1;
     let nodesVisited = 0;
-    const nodeBudget = size <= 4 ? 120 : size === 5 ? 240 : 420;
+    const nodeBudget = size <= 4 ? 120 : size === 5 ? 240 : size === 6 ? 420 : 800;
 
     const dfs = (r: number, c: number): boolean => {
       if (path.length === targetLength) {
@@ -204,15 +211,21 @@ export interface GeneratePuzzleOptions {
   dateStr?: string;
   id?: string;
   phraseEntry?: PhraseEntry;
+  category?: string;
 }
 
 export function generatePuzzle(options: GeneratePuzzleOptions): Puzzle {
-  const { seed, tier, mode, dateStr } = options;
+  const { seed, tier, mode, dateStr, category } = options;
   const config = TIER_CONFIG[tier];
   const size = config.gridSize;
   const rng = createSeededRng(seed);
 
-  const pool = PHRASES_BY_TIER[tier];
+  const tierPool = PHRASES_BY_TIER[tier];
+  const filteredPool =
+    category && category !== "All"
+      ? tierPool.filter((p) => p.category === category)
+      : tierPool;
+  const pool = filteredPool.length > 0 ? filteredPool : tierPool;
   const chosenPhrase = options.phraseEntry ?? rng.pick(pool);
   const { letters, wordLengths } = parsePhrase(chosenPhrase.phrase);
 
@@ -305,14 +318,21 @@ export function getDailyPuzzle(
   });
 }
 
-export function getUnlimitedPuzzle(tier: Tier, nonce?: string): Puzzle {
+export function getUnlimitedPuzzle(
+  tier: Tier,
+  nonce?: string,
+  category?: string,
+): Puzzle {
+  const catTag = category && category !== "All" ? `:${category}` : "";
   const uniqueSeed =
-    nonce ?? `unlimited:${tier}:${Date.now()}:${Math.floor(Math.random() * 1e9)}`;
+    nonce ??
+    `unlimited:${tier}${catTag}:${Date.now()}:${Math.floor(Math.random() * 1e9)}`;
   return generatePuzzle({
     seed: uniqueSeed,
     tier,
     mode: "unlimited",
     id: `unlimited:${uniqueSeed}`,
+    category,
   });
 }
 

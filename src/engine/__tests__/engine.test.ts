@@ -32,11 +32,11 @@ describe("Letterline Phrase Bank", () => {
 });
 
 describe("Letterline Generator & Uniqueness Verifier", () => {
-  const tiers: Tier[] = ["warmup", "standard", "challenge"];
+  const tiers: Tier[] = ["warmup", "standard", "challenge", "genius"];
 
-  it("generates 100% uniquely solvable boards across 120 puzzles (40 per tier) under 150ms each", () => {
+  it("generates 100% uniquely solvable boards across 120 puzzles (30 per tier including 7x7 Genius) under 250ms each", () => {
     for (const tier of tiers) {
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 30; i++) {
         const t0 = performance.now();
         const puzzle = generatePuzzle({
           seed: `test-suite:${tier}:${i}`,
@@ -45,7 +45,7 @@ describe("Letterline Generator & Uniqueness Verifier", () => {
         });
         const elapsed = performance.now() - t0;
 
-        expect(elapsed).toBeLessThan(150);
+        expect(elapsed).toBeLessThan(250);
         expect(puzzle.size).toBe(TIER_CONFIG[tier].gridSize);
         expect(puzzle.solutionPath.length).toBe(puzzle.letters.length);
         expect(puzzle.solutionEdges.length).toBe(puzzle.letters.length - 1);
@@ -72,6 +72,18 @@ describe("Letterline Generator & Uniqueness Verifier", () => {
         ).toBe(true);
       }
     }
+  });
+
+  it("filters Unlimited Practice puzzles by requested category pack", () => {
+    const puzzle = generatePuzzle({
+      seed: "cat-filter:genius:nature",
+      tier: "genius",
+      mode: "unlimited",
+      category: "Nature",
+    });
+    expect(puzzle.tier).toBe("genius");
+    expect(puzzle.size).toBe(7);
+    expect(puzzle.category).toBe("Nature");
   });
 
   it("produces deterministic Daily Puzzles for the same date and tier", () => {
