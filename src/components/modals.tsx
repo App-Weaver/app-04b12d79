@@ -631,7 +631,7 @@ export function StatsDrawer({
               </div>
             </div>
 
-            {/* Best Times by Tier */}
+            {/* Best & Average Times by Tier */}
             <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {TIER_ORDER.map((t) => (
                 <div
@@ -641,12 +641,27 @@ export function StatsDrawer({
                   <div className="text-[10px] font-bold uppercase text-[var(--muted)]">
                     {TIER_CONFIG[t].label}
                   </div>
-                  <div className="mt-0.5 font-mono text-sm font-bold">
-                    {meta.byTier[t].bestSeconds !== null
-                      ? formatDuration(meta.byTier[t].bestSeconds)
-                      : "—"}
+                  <div className="mt-1 flex items-baseline justify-center gap-1 font-mono text-xs">
+                    <span className="text-[9px] font-sans font-semibold text-[var(--muted)] uppercase">
+                      Avg
+                    </span>
+                    <span className="text-sm font-extrabold text-[var(--foreground)]">
+                      {meta.byTier[t].avgSeconds !== null
+                        ? formatDuration(meta.byTier[t].avgSeconds)
+                        : "—"}
+                    </span>
                   </div>
-                  <div className="text-[10px] text-[var(--muted)]">
+                  <div className="mt-0.5 flex items-baseline justify-center gap-1 font-mono text-[11px] text-[var(--muted)]">
+                    <span className="text-[9px] font-sans font-semibold uppercase">
+                      Best
+                    </span>
+                    <span className="font-bold">
+                      {meta.byTier[t].bestSeconds !== null
+                        ? formatDuration(meta.byTier[t].bestSeconds)
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-[var(--muted)]">
                     {meta.byTier[t].solved} solved
                   </div>
                 </div>

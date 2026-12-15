@@ -18,7 +18,15 @@ export interface MetaStats {
   flawlessSolved: number;
   activeDays: number; // Cumulative check-in days (never resets on missed days!)
   dailySolvedToday: Record<Tier, boolean>;
-  byTier: Record<Tier, { solved: number; bestSeconds: number | null; flawless: number }>;
+  byTier: Record<
+    Tier,
+    {
+      solved: number;
+      bestSeconds: number | null;
+      avgSeconds: number | null;
+      flawless: number;
+    }
+  >;
   rankTitle: string;
   nextMilestone: Milestone | null;
   milestones: Milestone[];
@@ -30,10 +38,16 @@ export function computeMetaStats(
 ): MetaStats {
   const uniqueDates = new Set<string>();
   const byTier: MetaStats["byTier"] = {
-    warmup: { solved: 0, bestSeconds: null, flawless: 0 },
-    standard: { solved: 0, bestSeconds: null, flawless: 0 },
-    challenge: { solved: 0, bestSeconds: null, flawless: 0 },
-    genius: { solved: 0, bestSeconds: null, flawless: 0 },
+    warmup: { solved: 0, bestSeconds: null, avgSeconds: null, flawless: 0 },
+    standard: { solved: 0, bestSeconds: null, avgSeconds: null, flawless: 0 },
+    challenge: { solved: 0, bestSeconds: null, avgSeconds: null, flawless: 0 },
+    genius: { solved: 0, bestSeconds: null, avgSeconds: null, flawless: 0 },
+  };
+  const totalSecondsByTier: Record<Tier, number> = {
+    warmup: 0,
+    standard: 0,
+    challenge: 0,
+    genius: 0,
   };
   const dailySolvedToday: Record<Tier, boolean> = {
     warmup: false,
@@ -48,6 +62,7 @@ export function computeMetaStats(
     const t = byTier[s.tier];
     if (!t) continue;
     t.solved++;
+    totalSecondsByTier[s.tier] += Math.max(0, s.solveSeconds);
     if (s.hintsUsed === 0) {
       t.flawless++;
       flawlessSolved++;
@@ -60,6 +75,13 @@ export function computeMetaStats(
 
     if (s.dateStr === todayDateStr && (s.mode === "daily" || s.mode === "archive")) {
       dailySolvedToday[s.tier] = true;
+    }
+  }
+
+  for (const tier of ["warmup", "standard", "challenge", "genius"] as const) {
+    const t = byTier[tier];
+    if (t.solved > 0) {
+      t.avgSeconds = Math.round(totalSecondsByTier[tier] / t.solved);
     }
   }
 
