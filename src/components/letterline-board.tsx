@@ -325,19 +325,19 @@ export function LetterlineBoard({
     puzzle.size === 4 ? 32 : puzzle.size === 5 ? 30 : puzzle.size === 6 ? 28 : 26;
   const letterSizeClass =
     puzzle.size === 4
-      ? "text-2xl sm:text-3xl"
+      ? "text-2xl sm:text-3xl lg:text-4xl"
       : puzzle.size === 5
-        ? "text-xl sm:text-2xl"
+        ? "text-xl sm:text-2xl lg:text-3xl"
         : puzzle.size === 6
-          ? "text-lg sm:text-xl"
-          : "text-base sm:text-lg";
-  const gridGapClass = puzzle.size >= 7 ? "gap-1" : "gap-1.5";
-  const tileRadiusClass = puzzle.size >= 7 ? "rounded-lg" : "rounded-xl";
+          ? "text-lg sm:text-xl lg:text-2xl"
+          : "text-base sm:text-lg lg:text-xl";
+  const gridGapClass = puzzle.size >= 7 ? "gap-1 lg:gap-1.5" : "gap-1.5 lg:gap-2";
+  const tileRadiusClass = puzzle.size >= 7 ? "rounded-lg lg:rounded-xl" : "rounded-xl lg:rounded-2xl";
 
   return (
     <div
       onAnimationEnd={() => setIsShaking(false)}
-      className={`mx-auto w-full max-w-[400px] select-none ${
+      className={`mx-auto w-full max-w-[400px] select-none lg:max-w-[500px] ${
         isShaking ? "animate-micro-shake" : ""
       }`}
     >

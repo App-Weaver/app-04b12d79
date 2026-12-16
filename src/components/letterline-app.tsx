@@ -5,6 +5,7 @@ import {
   BookOpen,
   Calendar,
   Infinity as InfinityIcon,
+  Keyboard,
   Lightbulb,
   Redo2,
   RefreshCw,
@@ -630,19 +631,149 @@ export function LetterlineApp({
 
   const activeDateStr = puzzle.dateStr ?? todayDateStr;
 
+  const unlockedStampsCount = useMemo(
+    () => meta.milestones.filter((m) => m.unlocked).length,
+    [meta.milestones],
+  );
+
+  const closestStamp = useMemo(() => {
+    const locked = meta.milestones.filter((m) => !m.unlocked);
+    if (locked.length === 0) return null;
+    return [...locked].sort(
+      (a, b) => b.current / b.target - a.current / a.target,
+    )[0];
+  }, [meta.milestones]);
+
+  const selectTier = useCallback(
+    (tier: Tier) => {
+      if (puzzle.mode === "unlimited") {
+        loadPuzzle(getUnlimitedPuzzle(tier));
+      } else {
+        loadPuzzle(getDailyPuzzle(activeDateStr, tier, puzzle.mode));
+      }
+    },
+    [puzzle.mode, activeDateStr, loadPuzzle],
+  );
+
+  // Keep desktop keyboard shortcut handlers fresh without re-binding listener
+  const shortcutHandlersRef = useRef({
+    handleUndo,
+    handleRedo,
+    handleHint,
+    handleReset,
+    selectTier,
+    loadNewPractice: () => loadPuzzle(getUnlimitedPuzzle(puzzle.tier)),
+    closeOverlay: () => {
+      if (modal !== "none") setModal("none");
+      else if (activeHint) setActiveHint(null);
+    },
+    modal,
+    mode: puzzle.mode,
+    solved,
+  });
+  useEffect(() => {
+    shortcutHandlersRef.current = {
+      handleUndo,
+      handleRedo,
+      handleHint,
+      handleReset,
+      selectTier,
+      loadNewPractice: () => loadPuzzle(getUnlimitedPuzzle(puzzle.tier)),
+      closeOverlay: () => {
+        if (modal !== "none") setModal("none");
+        else if (activeHint) setActiveHint(null);
+      },
+      modal,
+      mode: puzzle.mode,
+      solved,
+    };
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const h = shortcutHandlersRef.current;
+
+      if (e.key === "Escape") {
+        h.closeOverlay();
+        return;
+      }
+
+      if (h.modal !== "none") return;
+
+      const key = e.key.toLowerCase();
+      const mod = e.metaKey || e.ctrlKey;
+
+      if (mod && key === "z") {
+        e.preventDefault();
+        if (e.shiftKey) h.handleRedo();
+        else h.handleUndo();
+        return;
+      }
+      if (mod && key === "y") {
+        e.preventDefault();
+        h.handleRedo();
+        return;
+      }
+      if (mod || e.altKey) return;
+
+      if (key === "z" && !h.solved) {
+        e.preventDefault();
+        h.handleUndo();
+      } else if (key === "y" && !h.solved) {
+        e.preventDefault();
+        h.handleRedo();
+      } else if (key === "h" && !h.solved) {
+        e.preventDefault();
+        h.handleHint();
+      } else if (key === "r" && !h.solved) {
+        e.preventDefault();
+        h.handleReset();
+      } else if (key === "n" && h.mode === "unlimited") {
+        e.preventDefault();
+        h.loadNewPractice();
+      } else if (key === "1") {
+        e.preventDefault();
+        h.selectTier("warmup");
+      } else if (key === "2") {
+        e.preventDefault();
+        h.selectTier("standard");
+      } else if (key === "3") {
+        e.preventDefault();
+        h.selectTier("challenge");
+      } else if (key === "4") {
+        e.preventDefault();
+        h.selectTier("genius");
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-between px-3 pt-2.5 pb-4 sm:px-4 sm:pt-4">
-      {/* Compact Editorial Top Bar */}
-      <header className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)] font-mono text-base font-extrabold text-[var(--primary-ink)] shadow-xs">
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-between px-3 pt-2.5 pb-4 sm:px-4 sm:pt-4 lg:max-w-5xl lg:justify-start lg:px-8 lg:py-6">
+      {/* Compact Editorial Top Bar (expands into full desktop header on lg+) */}
+      <header className="flex items-center justify-between gap-2 lg:border-b lg:border-[var(--border)] lg:pb-4">
+        <div className="flex items-center gap-2 lg:gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)] font-mono text-base font-extrabold text-[var(--primary-ink)] shadow-xs lg:h-10 lg:w-10 lg:text-lg">
             L
           </div>
           <div>
-            <h1 className="text-base leading-none font-extrabold tracking-tight text-[var(--foreground)] sm:text-lg">
+            <h1 className="text-base leading-none font-extrabold tracking-tight text-[var(--foreground)] sm:text-lg lg:text-xl">
               Letterline
             </h1>
-            <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
+            <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)] lg:text-xs">
               {puzzle.mode === "unlimited"
                 ? "Unlimited Practice"
                 : puzzle.dateStr === todayDateStr
@@ -653,7 +784,77 @@ export function LetterlineApp({
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        {/* Inline Mode Switcher on Desktop */}
+        <div className="hidden items-center gap-2 lg:flex">
+          <div
+            role="tablist"
+            aria-label="Game mode"
+            className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={puzzle.mode === "daily"}
+              onClick={() =>
+                loadPuzzle(getDailyPuzzle(todayDateStr, puzzle.tier, "daily"))
+              }
+              className={`flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold transition active:scale-[0.98] ${
+                puzzle.mode === "daily"
+                  ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              <Sun className="h-3.5 w-3.5" />
+              <span>Daily</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={puzzle.mode === "unlimited"}
+              onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+              className={`flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold transition active:scale-[0.98] ${
+                puzzle.mode === "unlimited"
+                  ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              <InfinityIcon className="h-3.5 w-3.5" />
+              <span>Practice</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={puzzle.mode === "archive"}
+              onClick={() => setModal("archive")}
+              className={`flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold transition active:scale-[0.98] ${
+                puzzle.mode === "archive"
+                  ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              <span>Archive</span>
+            </button>
+          </div>
+
+          {puzzle.mode === "unlimited" && (
+            <button
+              type="button"
+              onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+              aria-label="New practice board"
+              title="New practice board (N)"
+              className="flex h-[44px] items-center gap-1.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+            >
+              <RefreshCw className="h-3.5 w-3.5 text-[var(--primary)]" />
+              <span>New Board</span>
+              <kbd className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted)]">
+                N
+              </kbd>
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1 lg:gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -661,7 +862,7 @@ export function LetterlineApp({
               setModal("tutorial");
             }}
             aria-label="Open visual tutorial"
-            className="flex h-9 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+            className="flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 lg:px-3"
           >
             <BookOpen className="h-3.5 w-3.5 text-[var(--primary)]" />
             <span>Tutorial</span>
@@ -670,23 +871,25 @@ export function LetterlineApp({
             type="button"
             onClick={() => setModal("stats")}
             aria-label="Stats, stamps, and leaderboard"
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+            className="flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 lg:w-auto lg:border lg:border-[var(--border)] lg:bg-[var(--surface)] lg:px-3 lg:text-xs lg:font-bold"
           >
-            <Trophy className="h-4 w-4" />
+            <Trophy className="h-4 w-4 lg:h-3.5 lg:w-3.5 lg:text-[var(--primary)]" />
+            <span className="hidden lg:inline">Stats &amp; Stamps</span>
           </button>
           <button
             type="button"
             onClick={() => setModal("settings")}
             aria-label="Settings and themes"
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+            className="flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 lg:w-auto lg:border lg:border-[var(--border)] lg:bg-[var(--surface)] lg:px-3 lg:text-xs lg:font-bold"
           >
-            <Settings className="h-4 w-4" />
+            <Settings className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
+            <span className="hidden lg:inline">Settings</span>
           </button>
         </div>
       </header>
 
-      {/* Prominent Mode Switcher: Daily / Practice / Archive */}
-      <div className="mt-2.5 flex items-center gap-1.5">
+      {/* Mobile Mode Switcher: Daily / Practice / Archive */}
+      <div className="mt-2.5 flex items-center gap-1.5 lg:hidden">
         <div
           role="tablist"
           aria-label="Game mode"
@@ -752,10 +955,10 @@ export function LetterlineApp({
         )}
       </div>
 
-      {/* Tier Switcher Pills (1-tap switch between 4×4, 5×5, 6×6, 7×7 Genius) */}
+      {/* Mobile Tier Switcher Pills (1-tap switch between 4×4, 5×5, 6×6, 7×7 Genius) */}
       <nav
         aria-label="Difficulty tier"
-        className="mt-1.5 grid grid-cols-4 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-1"
+        className="mt-1.5 grid grid-cols-4 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-1 lg:hidden"
       >
         {TIER_ORDER.map((tier) => {
           const isCurrent = puzzle.tier === tier;
@@ -797,97 +1000,412 @@ export function LetterlineApp({
         })}
       </nav>
 
-      {/* Center Play Area: Phrase Tray + Optional Dismissible Tip + Board */}
-      <main className="my-2.5 flex flex-1 flex-col items-center justify-center gap-2.5">
-        <PhraseTray
-          tray={tray}
-          wordLengths={puzzle.wordLengths}
-          category={puzzle.category}
-          solved={solved}
-        />
-
-        {!tipDismissed && !activeHint && !solved && (
-          <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 px-3 py-1.5 text-[11px] text-[var(--muted)]">
-            <span>
-              Drag from <strong>START</strong> or <strong>END</strong> matching row &
-              column counts. Tap unused tiles to cross out (×).
-            </span>
-            <button
-              type="button"
-              onClick={() => setTipDismissed(true)}
-              aria-label="Dismiss tip"
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-[var(--surface)]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+      {/* Main Workspace: Single-column on Mobile, Two-Column Editorial Desk on Desktop */}
+      <div className="my-2.5 flex flex-1 flex-col lg:my-0 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-8 lg:pt-6">
+        {/* Left Stage: Phrase Tray + Mobile Notices + Puzzle Board */}
+        <main className="flex flex-1 flex-col items-center justify-center gap-2.5 lg:gap-4">
+          <div className="w-full lg:max-w-[540px]">
+            <PhraseTray
+              tray={tray}
+              wordLengths={puzzle.wordLengths}
+              category={puzzle.category}
+              solved={solved}
+            />
           </div>
-        )}
 
-        {/* Active 2-Step Hint Banner */}
-        {activeHint && (
-          <div
-            role="status"
-            className={`animate-notice-in flex w-full items-start justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
-              activeHint.kind === "contradiction"
-                ? "border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]"
-                : "border-[var(--primary)]/40 bg-[var(--primary-soft)] text-[var(--foreground)]"
-            }`}
-          >
-            <div className="min-w-0">
-              <div className="font-bold">{activeHint.title}</div>
-              <p className="mt-0.5 leading-snug opacity-90">
-                {activeHint.explanation}
-              </p>
-              {aiClue.text && (
-                <p className="mt-1 font-medium text-[var(--primary)]">
-                  AI Clue: “{aiClue.text}”
-                </p>
-              )}
-              {aiClue.error && (
-                <p className="mt-1 text-[11px] opacity-80">{aiClue.error}</p>
-              )}
+          {!tipDismissed && !activeHint && !solved && (
+            <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 px-3 py-1.5 text-[11px] text-[var(--muted)] lg:hidden">
+              <span>
+                Drag from <strong>START</strong> or <strong>END</strong> matching row &amp;
+                column counts. Tap unused tiles to cross out (×).
+              </span>
+              <button
+                type="button"
+                onClick={() => setTipDismissed(true)}
+                aria-label="Dismiss tip"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-[var(--surface)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
-            <div className="flex shrink-0 flex-col gap-1">
-              {activeHint.applyAction && (
+          )}
+
+          {/* Active 2-Step Hint Banner (Mobile inline; Desktop renders in right rail) */}
+          {activeHint && (
+            <div
+              role="status"
+              className={`animate-notice-in flex w-full items-start justify-between gap-2 rounded-xl border px-3 py-2 text-xs lg:hidden ${
+                activeHint.kind === "contradiction"
+                  ? "border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]"
+                  : "border-[var(--primary)]/40 bg-[var(--primary-soft)] text-[var(--foreground)]"
+              }`}
+            >
+              <div className="min-w-0">
+                <div className="font-bold">{activeHint.title}</div>
+                <p className="mt-0.5 leading-snug opacity-90">
+                  {activeHint.explanation}
+                </p>
+                {aiClue.text && (
+                  <p className="mt-1 font-medium text-[var(--primary)]">
+                    AI Clue: “{aiClue.text}”
+                  </p>
+                )}
+                {aiClue.error && (
+                  <p className="mt-1 text-[11px] opacity-80">{aiClue.error}</p>
+                )}
+              </div>
+              <div className="flex shrink-0 flex-col gap-1">
+                {activeHint.applyAction && (
+                  <button
+                    type="button"
+                    onClick={handleHint}
+                    className="rounded-lg bg-[var(--primary)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--primary-ink)] transition active:scale-95"
+                  >
+                    Apply
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleAiClue()}
+                  disabled={aiClue.loading}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[10px] font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] disabled:opacity-60"
+                >
+                  <Sparkles className="h-3 w-3 text-[var(--primary)]" />
+                  {aiClue.loading ? "…" : "AI Clue"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <LetterlineBoard
+            key={puzzle.id}
+            puzzle={puzzle}
+            state={state}
+            rimStatuses={rimStatuses}
+            activeHint={activeHint}
+            solved={solved}
+            shakeKey={shakeKey}
+            onAddEdge={handleAddEdge}
+            onRemoveEdge={handleRemoveEdge}
+            onToggleCross={handleToggleCross}
+            onAutoCrossRow={handleAutoCrossRow}
+            onAutoCrossCol={handleAutoCrossCol}
+          />
+        </main>
+
+        {/* Right Desktop Control Rail (lg+ only) */}
+        <aside
+          aria-label="Desktop puzzle controls and stats"
+          className="hidden lg:flex lg:flex-col lg:gap-4"
+        >
+          {/* Difficulty Tier Selector Card */}
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-[0_1px_2px_rgba(28,27,24,0.05)]">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">
+                Difficulty
+              </h2>
+              <span className="font-mono text-[10px] text-[var(--muted)]">
+                Keys 1–4
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {TIER_ORDER.map((tier, idx) => {
+                const isCurrent = puzzle.tier === tier;
+                const isDoneToday =
+                  puzzle.mode !== "unlimited" &&
+                  solves.some(
+                    (s) => s.dateStr === activeDateStr && s.tier === tier,
+                  );
+                const best = meta.byTier[tier].bestSeconds;
+
+                return (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => selectTier(tier)}
+                    className={`flex flex-col items-start rounded-xl border px-3 py-2 text-left transition active:scale-[0.98] ${
+                      isCurrent
+                        ? "border-[var(--primary)] bg-[var(--primary-soft)]/70 text-[var(--foreground)] shadow-xs"
+                        : "border-[var(--border)] bg-[var(--surface-muted)]/40 text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-1">
+                      <span className="text-xs font-extrabold">
+                        {TIER_CONFIG[tier].label}
+                      </span>
+                      <span className="flex items-center gap-1 font-mono text-[10px]">
+                        {isDoneToday && (
+                          <span
+                            aria-label="Solved"
+                            className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--start-bg)] text-[9px] text-[var(--start-ink)]"
+                          >
+                            ✓
+                          </span>
+                        )}
+                        <kbd className="rounded bg-[var(--surface)] px-1 text-[9px] text-[var(--muted)]">
+                          {idx + 1}
+                        </kbd>
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex w-full items-center justify-between font-mono text-[10px] opacity-80">
+                      <span>{TIER_CONFIG[tier].shortLabel}</span>
+                      <span>{best !== null ? `Best ${formatDuration(best)}` : "—"}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Desktop Actions & Docked Hint Panel */}
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-[0_1px_2px_rgba(28,27,24,0.05)]">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">
+                {solved ? "Puzzle Complete" : "Controls"}
+              </h2>
+              <span className="font-mono text-[11px] font-semibold text-[var(--foreground)]">
+                {formatDuration(elapsedSeconds)}
+              </span>
+            </div>
+
+            {solved ? (
+              <div className="flex flex-col gap-2">
+                {nextTier && puzzle.mode !== "unlimited" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      loadPuzzle(
+                        getDailyPuzzle(
+                          activeDateStr,
+                          nextTier,
+                          puzzle.mode === "archive" ? "archive" : "daily",
+                        ),
+                      )
+                    }
+                    className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-xs transition hover:opacity-95 active:scale-[0.98]"
+                  >
+                    Harder Daily ({TIER_CONFIG[nextTier].shortLabel})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--primary)]/50 bg-[var(--primary-soft)] px-3 text-xs font-bold text-[var(--primary)] transition hover:bg-[var(--primary-soft)]/80 active:scale-[0.98]"
+                >
+                  Practice {TIER_CONFIG[puzzle.tier].label}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModal("victory")}
+                  className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-[0.98]"
+                >
+                  View Summary &amp; Share
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={handleHint}
-                  className="rounded-lg bg-[var(--primary)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--primary-ink)] transition active:scale-95"
+                  className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-bold transition active:scale-[0.98] ${
+                    activeHint
+                      ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                      : "border-[var(--primary)]/50 bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary-soft)]/80"
+                  }`}
                 >
-                  Apply
+                  <span className="flex items-center gap-2">
+                    <Lightbulb className="h-4 w-4" />
+                    <span>{activeHint ? "Apply Suggested Move" : "Smart Logic Hint"}</span>
+                  </span>
+                  <kbd className="rounded bg-black/10 px-1.5 py-0.5 font-mono text-[10px]">
+                    H
+                  </kbd>
                 </button>
-              )}
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleUndo}
+                    disabled={history.length === 0}
+                    className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 disabled:opacity-40"
+                    title="Undo (Z or Ctrl+Z)"
+                  >
+                    <Undo2 className="h-3.5 w-3.5" />
+                    <span>Undo</span>
+                    <kbd className="ml-0.5 rounded bg-[var(--surface-muted)] px-1 font-mono text-[9px] text-[var(--muted)]">
+                      Z
+                    </kbd>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRedo}
+                    disabled={future.length === 0}
+                    className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 disabled:opacity-40"
+                    title="Redo (Y or Ctrl+Y)"
+                  >
+                    <Redo2 className="h-3.5 w-3.5" />
+                    <span>Redo</span>
+                    <kbd className="ml-0.5 rounded bg-[var(--surface-muted)] px-1 font-mono text-[9px] text-[var(--muted)]">
+                      Y
+                    </kbd>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    disabled={
+                      state.edges.length === 0 && state.crossed.length === 0
+                    }
+                    className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 disabled:opacity-40"
+                    title="Reset board (R)"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reset</span>
+                    <kbd className="ml-0.5 rounded bg-[var(--surface-muted)] px-1 font-mono text-[9px] text-[var(--muted)]">
+                      R
+                    </kbd>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleAiClue()}
+                  disabled={aiClue.loading}
+                  className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/40 px-3 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-[0.98] disabled:opacity-60"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
+                  <span>{aiClue.loading ? "Generating AI Clue…" : "Request AI Phrase Clue"}</span>
+                </button>
+              </div>
+            )}
+
+            {/* Docked Hint / AI Clue Display (no vertical board shift on desktop) */}
+            {(activeHint || aiClue.text || aiClue.error) && (
+              <div
+                role="status"
+                className={`animate-notice-in mt-3 rounded-xl border px-3 py-2.5 text-xs ${
+                  activeHint?.kind === "contradiction"
+                    ? "border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]"
+                    : "border-[var(--primary)]/35 bg-[var(--primary-soft)]/70 text-[var(--foreground)]"
+                }`}
+              >
+                {activeHint && (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-bold">{activeHint.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveHint(null)}
+                        aria-label="Dismiss hint"
+                        className="rounded-full p-0.5 opacity-70 hover:opacity-100"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p className="mt-1 leading-snug opacity-90">
+                      {activeHint.explanation}
+                    </p>
+                  </>
+                )}
+                {aiClue.text && (
+                  <p className="mt-1.5 font-medium text-[var(--primary)]">
+                    AI Clue: “{aiClue.text}”
+                  </p>
+                )}
+                {aiClue.error && (
+                  <p className="mt-1.5 text-[11px] opacity-80">
+                    {aiClue.error}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Progress & Closest Stamp Card */}
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-[0_1px_2px_rgba(28,27,24,0.05)]">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">
+                Your Folio
+              </h2>
               <button
                 type="button"
-                onClick={() => void handleAiClue()}
-                disabled={aiClue.loading}
-                className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[10px] font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] disabled:opacity-60"
+                onClick={() => setModal("stats")}
+                className="text-[11px] font-bold text-[var(--primary)] hover:underline"
               >
-                <Sparkles className="h-3 w-3 text-[var(--primary)]" />
-                {aiClue.loading ? "…" : "AI Clue"}
+                View All
               </button>
             </div>
-          </div>
-        )}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-[var(--surface-muted)]/70 px-2 py-2">
+                <div className="font-mono text-base font-extrabold text-[var(--foreground)]">
+                  {meta.totalSolved}
+                </div>
+                <div className="text-[10px] text-[var(--muted)]">Solved</div>
+              </div>
+              <div className="rounded-xl bg-[var(--surface-muted)]/70 px-2 py-2">
+                <div className="font-mono text-base font-extrabold text-[var(--foreground)]">
+                  {meta.activeDays}
+                </div>
+                <div className="text-[10px] text-[var(--muted)]">Days</div>
+              </div>
+              <div className="rounded-xl bg-[var(--surface-muted)]/70 px-2 py-2">
+                <div className="font-mono text-base font-extrabold text-[var(--foreground)]">
+                  {unlockedStampsCount}/{meta.milestones.length}
+                </div>
+                <div className="text-[10px] text-[var(--muted)]">Stamps</div>
+              </div>
+            </div>
 
-        <LetterlineBoard
-          key={puzzle.id}
-          puzzle={puzzle}
-          state={state}
-          rimStatuses={rimStatuses}
-          activeHint={activeHint}
-          solved={solved}
-          shakeKey={shakeKey}
-          onAddEdge={handleAddEdge}
-          onRemoveEdge={handleRemoveEdge}
-          onToggleCross={handleToggleCross}
-          onAutoCrossRow={handleAutoCrossRow}
-          onAutoCrossCol={handleAutoCrossCol}
-        />
-      </main>
+            {closestStamp && (
+              <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/40 p-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="truncate font-bold text-[var(--foreground)]">
+                    {closestStamp.stampIcon} {closestStamp.title}
+                  </span>
+                  <span className="shrink-0 font-mono text-[10px] font-bold text-[var(--primary)]">
+                    {closestStamp.current}/{closestStamp.target}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                  {closestStamp.subtitle}
+                </p>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--primary)] transition-all"
+                    style={{
+                      width: `${Math.min(100, Math.round((closestStamp.current / closestStamp.target) * 100))}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+          </section>
 
-      {/* One-Handed Lower Thumb-Zone Action Bar (all targets >= 44x44px) */}
-      <footer className="mt-1">
+          {/* Desktop Mouse & Keyboard Shortcuts */}
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/45 p-3 text-[11px] text-[var(--muted)]">
+            <div className="mb-1.5 flex items-center gap-1.5 font-bold text-[var(--foreground)]">
+              <Keyboard className="h-3.5 w-3.5 text-[var(--primary)]" />
+              <span>Desktop Controls</span>
+            </div>
+            <ul className="space-y-1">
+              <li className="flex items-center justify-between gap-2">
+                <span>Trace path</span>
+                <span className="font-mono text-[10px]">Drag · Shift+Arrows</span>
+              </li>
+              <li className="flex items-center justify-between gap-2">
+                <span>Cross out tile (×)</span>
+                <span className="font-mono text-[10px]">Click · Right-click · X</span>
+              </li>
+              <li className="flex items-center justify-between gap-2">
+                <span>Auto-cross row/col</span>
+                <span className="font-mono text-[10px]">Click rim count</span>
+              </li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+
+      {/* One-Handed Lower Thumb-Zone Action Bar (Mobile & Tablet only) */}
+      <footer className="mt-1 lg:hidden">
         {solved ? (
           <div className="grid grid-cols-2 gap-2">
             {nextTier && puzzle.mode !== "unlimited" ? (
