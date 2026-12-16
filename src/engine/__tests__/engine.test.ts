@@ -165,7 +165,18 @@ describe("Meta stats & Stationery Stamps", () => {
 
     const statsSameDay = computeMetaStats(sameDaySolves, "2026-12-15");
     expect(statsSameDay.activeDays).toBe(1);
-    expect(statsSameDay.milestones.length).toBeGreaterThanOrEqual(25);
+    expect(statsSameDay.milestones.length).toBe(31);
+    // No day-based stamp should require more than 30 days
+    for (const m of statsSameDay.milestones) {
+      if (m.subtitle.includes("different days")) {
+        expect(m.target).toBeLessThanOrEqual(30);
+      }
+    }
+    expect(statsSameDay.milestones.find((m) => m.id === "speed-warmup")?.unlocked).toBe(true);
+    expect(statsSameDay.milestones.find((m) => m.id === "speed-standard")?.unlocked).toBe(true);
+    expect(statsSameDay.milestones.find((m) => m.id === "speed-challenge")?.unlocked).toBe(true);
+    expect(statsSameDay.milestones.find((m) => m.id === "archive-explorer")?.unlocked).toBe(true);
+    expect(statsSameDay.milestones.find((m) => m.id === "flawless-challenge")?.unlocked).toBe(true);
     expect(statsSameDay.milestones.find((m) => m.id === "full-week")?.unlocked).toBe(false);
     expect(statsSameDay.milestones.find((m) => m.id === "one-month")?.unlocked).toBe(false);
 

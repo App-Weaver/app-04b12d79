@@ -51,6 +51,8 @@ export function computeMetaStats(
 ): MetaStats {
   const uniquePlayedDays = new Set<string>();
   const tiersByPlayedDay = new Map<string, Set<Tier>>();
+  const solvesByPlayedDay = new Map<string, number>();
+  const modesSolved = new Set<SolveRecord["mode"]>();
   const byTier: MetaStats["byTier"] = {
     warmup: { solved: 0, bestSeconds: null, avgSeconds: null, flawless: 0 },
     standard: { solved: 0, bestSeconds: null, avgSeconds: null, flawless: 0 },
@@ -71,12 +73,20 @@ export function computeMetaStats(
   };
 
   let flawlessSolved = 0;
+  let archiveSolved = 0;
+  let practiceSolved = 0;
   let hasFastWarmup = false;
+  let hasFastStandard = false;
+  let hasFastChallenge = false;
+  let hasFastGenius = false;
 
   for (const s of solves) {
     const t = byTier[s.tier];
     if (!t) continue;
     t.solved++;
+    modesSolved.add(s.mode);
+    if (s.mode === "archive") archiveSolved++;
+    if (s.mode === "unlimited") practiceSolved++;
     totalSecondsByTier[s.tier] += Math.max(0, s.solveSeconds);
     if (s.hintsUsed === 0) {
       t.flawless++;
@@ -85,8 +95,11 @@ export function computeMetaStats(
     if (t.bestSeconds === null || s.solveSeconds < t.bestSeconds) {
       t.bestSeconds = s.solveSeconds;
     }
-    if (s.tier === "warmup" && s.solveSeconds > 0 && s.solveSeconds <= 30) {
-      hasFastWarmup = true;
+    if (s.solveSeconds > 0) {
+      if (s.tier === "warmup" && s.solveSeconds <= 30) hasFastWarmup = true;
+      if (s.tier === "standard" && s.solveSeconds <= 60) hasFastStandard = true;
+      if (s.tier === "challenge" && s.solveSeconds <= 120) hasFastChallenge = true;
+      if (s.tier === "genius" && s.solveSeconds <= 240) hasFastGenius = true;
     }
 
     // Count Days Played based strictly on when the user actually solved the puzzle,
@@ -94,6 +107,10 @@ export function computeMetaStats(
     const playedDayKey = toLocalDayKey(s.solvedAt);
     if (playedDayKey) {
       uniquePlayedDays.add(playedDayKey);
+      solvesByPlayedDay.set(
+        playedDayKey,
+        (solvesByPlayedDay.get(playedDayKey) ?? 0) + 1,
+      );
       let dayTiers = tiersByPlayedDay.get(playedDayKey);
       if (!dayTiers) {
         dayTiers = new Set<Tier>();
@@ -116,6 +133,7 @@ export function computeMetaStats(
 
   const totalSolved = solves.length;
   const activeDays = uniquePlayedDays.size;
+  const uniquePhrasesCount = getUnlockedPhrases(solves).size;
 
   let maxTrioInOneDay = 0;
   let maxAllTiersInOneDay = 0;
@@ -126,6 +144,11 @@ export function computeMetaStats(
       (tiers.has("challenge") ? 1 : 0);
     if (trioCount > maxTrioInOneDay) maxTrioInOneDay = trioCount;
     if (tiers.size > maxAllTiersInOneDay) maxAllTiersInOneDay = tiers.size;
+  }
+
+  let maxSolvesInOneDay = 0;
+  for (const count of solvesByPlayedDay.values()) {
+    if (count > maxSolvesInOneDay) maxSolvesInOneDay = count;
   }
 
   const milestones: Milestone[] = [
@@ -175,17 +198,8 @@ export function computeMetaStats(
       current: Math.min(totalSolved, 100),
       unlocked: totalSolved >= 100,
     },
-    {
-      id: "two-fifty-solves",
-      title: "Archivist Laureate",
-      subtitle: "Complete 250 total puzzles",
-      stampIcon: "⚜",
-      target: 250,
-      current: Math.min(totalSolved, 250),
-      unlocked: totalSolved >= 250,
-    },
 
-    // Days Played (Multi-day, Week, Fortnight, Month, Season, Year)
+    // Days Played (up to 30 days)
     {
       id: "three-days",
       title: "Three-Day Press",
@@ -231,50 +245,108 @@ export function computeMetaStats(
       current: Math.min(activeDays, 30),
       unlocked: activeDays >= 30,
     },
+
+    // Single-Day Session & Mode Challenges
     {
-      id: "two-months",
-      title: "Seasoned Reader",
-      subtitle: "Play on 60 different days",
-      stampIcon: "❀",
-      target: 60,
-      current: Math.min(activeDays, 60),
-      unlocked: activeDays >= 60,
+      id: "daily-trio",
+      title: "Full Folio",
+      subtitle: "Solve 4×4, 5×5 & 6×6 in one day",
+      stampIcon: "⊞",
+      target: 3,
+      current: Math.min(maxTrioInOneDay, 3),
+      unlocked: maxTrioInOneDay >= 3,
     },
     {
-      id: "quarter-year",
-      title: "Quarterly Review",
-      subtitle: "Play on 90 different days",
+      id: "daily-sweep",
+      title: "Grand Sweep",
+      subtitle: "Solve all 4 tiers in one day",
+      stampIcon: "✦",
+      target: 4,
+      current: Math.min(maxAllTiersInOneDay, 4),
+      unlocked: maxAllTiersInOneDay >= 4,
+    },
+    {
+      id: "session-five",
+      title: "Busy Press",
+      subtitle: "Solve 5 puzzles in one day",
       stampIcon: "❖",
-      target: 90,
-      current: Math.min(activeDays, 90),
-      unlocked: activeDays >= 90,
+      target: 5,
+      current: Math.min(maxSolvesInOneDay, 5),
+      unlocked: maxSolvesInOneDay >= 5,
     },
     {
-      id: "hundred-days",
-      title: "Centurion Ink",
-      subtitle: "Play on 100 different days",
-      stampIcon: "◈",
-      target: 100,
-      current: Math.min(activeDays, 100),
-      unlocked: activeDays >= 100,
-    },
-    {
-      id: "half-year",
-      title: "Six-Month Chronicle",
-      subtitle: "Play on 180 different days",
-      stampIcon: "❂",
-      target: 180,
-      current: Math.min(activeDays, 180),
-      unlocked: activeDays >= 180,
-    },
-    {
-      id: "full-year",
-      title: "Annual Anthology",
-      subtitle: "Play on 365 different days",
+      id: "session-ten",
+      title: "Ink Marathon",
+      subtitle: "Solve 10 puzzles in one day",
       stampIcon: "✹",
-      target: 365,
-      current: Math.min(activeDays, 365),
-      unlocked: activeDays >= 365,
+      target: 10,
+      current: Math.min(maxSolvesInOneDay, 10),
+      unlocked: maxSolvesInOneDay >= 10,
+    },
+    {
+      id: "archive-explorer",
+      title: "Time Traveler",
+      subtitle: "Solve 3 Archive puzzles",
+      stampIcon: "◷",
+      target: 3,
+      current: Math.min(archiveSolved, 3),
+      unlocked: archiveSolved >= 3,
+    },
+    {
+      id: "practice-regular",
+      title: "Freehand",
+      subtitle: "Solve 5 Practice puzzles",
+      stampIcon: "✎",
+      target: 5,
+      current: Math.min(practiceSolved, 5),
+      unlocked: practiceSolved >= 5,
+    },
+    {
+      id: "all-modes",
+      title: "Triple Threat",
+      subtitle: "Solve Daily, Archive & Practice",
+      stampIcon: "❂",
+      target: 3,
+      current: modesSolved.size,
+      unlocked: modesSolved.size >= 3,
+    },
+
+    // Speed Challenges
+    {
+      id: "speed-warmup",
+      title: "Swift Nib",
+      subtitle: "Solve a 4×4 board in 30s or less",
+      stampIcon: "⚡",
+      target: 1,
+      current: hasFastWarmup ? 1 : 0,
+      unlocked: hasFastWarmup,
+    },
+    {
+      id: "speed-standard",
+      title: "Brisk Ink",
+      subtitle: "Solve a 5×5 board in 60s or less",
+      stampIcon: "☄",
+      target: 1,
+      current: hasFastStandard ? 1 : 0,
+      unlocked: hasFastStandard,
+    },
+    {
+      id: "speed-challenge",
+      title: "Rapid Draft",
+      subtitle: "Solve a 6×6 board in 2:00 or less",
+      stampIcon: "✵",
+      target: 1,
+      current: hasFastChallenge ? 1 : 0,
+      unlocked: hasFastChallenge,
+    },
+    {
+      id: "speed-genius",
+      title: "Lightning Mind",
+      subtitle: "Solve a 7×7 Genius in 4:00 or less",
+      stampIcon: "✧",
+      target: 1,
+      current: hasFastGenius ? 1 : 0,
+      unlocked: hasFastGenius,
     },
 
     // Pure Deduction (No Hints)
@@ -297,34 +369,25 @@ export function computeMetaStats(
       unlocked: flawlessSolved >= 15,
     },
     {
-      id: "flawless-fifty",
-      title: "Unassisted Sage",
-      subtitle: "Solve 50 puzzles without hints",
-      stampIcon: "✧",
-      target: 50,
-      current: Math.min(flawlessSolved, 50),
-      unlocked: flawlessSolved >= 50,
+      id: "flawless-challenge",
+      title: "Clean 6×6",
+      subtitle: "Solve a 6×6 Challenge without hints",
+      stampIcon: "◈",
+      target: 1,
+      current: Math.min(byTier.challenge.flawless, 1),
+      unlocked: byTier.challenge.flawless >= 1,
+    },
+    {
+      id: "flawless-genius",
+      title: "Pure Genius",
+      subtitle: "Solve a 7×7 Genius without hints",
+      stampIcon: "♔",
+      target: 1,
+      current: Math.min(byTier.genius.flawless, 1),
+      unlocked: byTier.genius.flawless >= 1,
     },
 
-    // Daily & Tier Mastery
-    {
-      id: "daily-trio",
-      title: "Full Folio",
-      subtitle: "Solve 4×4, 5×5 & 6×6 in one day",
-      stampIcon: "⊞",
-      target: 3,
-      current: Math.min(maxTrioInOneDay, 3),
-      unlocked: maxTrioInOneDay >= 3,
-    },
-    {
-      id: "daily-sweep",
-      title: "Grand Sweep",
-      subtitle: "Solve all 4 tiers in one day",
-      stampIcon: "✦",
-      target: 4,
-      current: Math.min(maxAllTiersInOneDay, 4),
-      unlocked: maxAllTiersInOneDay >= 4,
-    },
+    // Tier Mastery & Phrasebook
     {
       id: "standard-ten",
       title: "5×5 Navigator",
@@ -344,15 +407,6 @@ export function computeMetaStats(
       unlocked: byTier.challenge.solved >= 3,
     },
     {
-      id: "challenge-twenty",
-      title: "6×6 Architect",
-      subtitle: "Solve 20 Challenge (6×6) boards",
-      stampIcon: "⛨",
-      target: 20,
-      current: Math.min(byTier.challenge.solved, 20),
-      unlocked: byTier.challenge.solved >= 20,
-    },
-    {
       id: "genius-solver",
       title: "7×7 Genius",
       subtitle: "Solve a 7×7 Genius board",
@@ -362,22 +416,31 @@ export function computeMetaStats(
       unlocked: byTier.genius.solved >= 1,
     },
     {
-      id: "genius-ten",
+      id: "genius-five",
       title: "7×7 Virtuoso",
-      subtitle: "Solve 10 Genius (7×7) boards",
-      stampIcon: "♔",
-      target: 10,
-      current: Math.min(byTier.genius.solved, 10),
-      unlocked: byTier.genius.solved >= 10,
+      subtitle: "Solve 5 Genius (7×7) boards",
+      stampIcon: "⚜",
+      target: 5,
+      current: Math.min(byTier.genius.solved, 5),
+      unlocked: byTier.genius.solved >= 5,
     },
     {
-      id: "speed-warmup",
-      title: "Swift Nib",
-      subtitle: "Solve a 4×4 board in 30s or less",
-      stampIcon: "⚡",
-      target: 1,
-      current: hasFastWarmup ? 1 : 0,
-      unlocked: hasFastWarmup,
+      id: "phrase-collector-15",
+      title: "Idiom Collector",
+      subtitle: "Unlock 15 unique phrases",
+      stampIcon: "❀",
+      target: 15,
+      current: Math.min(uniquePhrasesCount, 15),
+      unlocked: uniquePhrasesCount >= 15,
+    },
+    {
+      id: "phrase-collector-40",
+      title: "Lexicon Keeper",
+      subtitle: "Unlock 40 unique phrases",
+      stampIcon: "❧",
+      target: 40,
+      current: Math.min(uniquePhrasesCount, 40),
+      unlocked: uniquePhrasesCount >= 40,
     },
   ];
 
