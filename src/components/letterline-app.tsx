@@ -48,7 +48,7 @@ import {
 } from "@/components/modals";
 import { VisualTutorialModal } from "@/components/visual-tutorial";
 import type { SolveRecord } from "@/lib/letterline-db";
-import { computeMetaStats, formatDuration } from "@/lib/meta";
+import { computeMetaStats, formatDuration, type Milestone } from "@/lib/meta";
 import { soundEngine } from "@/lib/sound";
 import {
   getOrCreatePlayerId,
@@ -104,6 +104,9 @@ export function LetterlineApp({
   const [firstTimeTutorial, setFirstTimeTutorial] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [playerId, setPlayerId] = useState("");
+  const [newlyUnlockedStamps, setNewlyUnlockedStamps] = useState<Milestone[]>(
+    [],
+  );
 
   const [modal, setModal] = useState<
     "none" | "victory" | "archive" | "stats" | "settings" | "tutorial"
@@ -271,6 +274,7 @@ export function LetterlineApp({
     setAiClue({ loading: false });
     setHistory([]);
     setFuture([]);
+    setNewlyUnlockedStamps([]);
     setModal("none");
 
     const saved = loadBoardState(nextPuzzle.id);
@@ -313,7 +317,26 @@ export function LetterlineApp({
         solvedAt: new Date().toISOString(),
       };
       setSolves((prev) => {
+        const prevMeta = computeMetaStats(prev, todayDateStr);
+        const prevUnlockedIds = new Set(
+          prevMeta.milestones.filter((m) => m.unlocked).map((m) => m.id),
+        );
         const merged = mergeSolves(prev, [record]);
+        const nextMeta = computeMetaStats(merged, todayDateStr);
+        const unlockedNow = nextMeta.milestones.filter(
+          (m) => m.unlocked && !prevUnlockedIds.has(m.id),
+        );
+        if (unlockedNow.length > 0) {
+          queueMicrotask(() => {
+            setNewlyUnlockedStamps(unlockedNow);
+            window.setTimeout(() => {
+              soundEngine.playStampUnlock();
+            }, 340);
+          });
+        } else {
+          queueMicrotask(() => setNewlyUnlockedStamps([]));
+        }
+
         saveSolves(merged);
         const activePlayerId = playerId || getOrCreatePlayerId();
         const isOnline =
@@ -339,7 +362,6 @@ export function LetterlineApp({
         }
         const activeName = (displayName || sessionUser?.name || "").trim();
         if (activeName && (sessionUser || activePlayerId) && isOnline) {
-          const nextMeta = computeMetaStats(merged, todayDateStr);
           void fetch("/api/leaderboard", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -970,6 +992,7 @@ export function LetterlineApp({
           solveSeconds={elapsedSeconds}
           hintsUsed={hintsUsed}
           meta={meta}
+          newlyUnlockedStamps={newlyUnlockedStamps}
           nextTier={nextTier}
           onClose={() => setModal("none")}
           onPlayNextTier={(tier) =>

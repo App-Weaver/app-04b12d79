@@ -177,6 +177,59 @@ body {
   }
 }
 
+@keyframes stamp-press {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-18deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.88) rotate(-2deg);
+  }
+  78% {
+    transform: scale(1.08) rotate(-5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+
+@keyframes stamp-ring {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+@keyframes stamp-sparkle {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--sx) * 0.35), calc(-50% + var(--sy) * 0.35)) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(0.2);
+  }
+}
+
+@keyframes stamp-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
 .animate-notice-in {
   animation: notice-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -199,6 +252,22 @@ body {
 
 .animate-sheet-up {
   animation: sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-stamp-press {
+  animation: stamp-press 460ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+.animate-stamp-ring {
+  animation: stamp-ring 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-stamp-sparkle {
+  animation: stamp-sparkle 740ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-stamp-shimmer {
+  animation: stamp-shimmer 1100ms ease-out 280ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {

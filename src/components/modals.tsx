@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -33,6 +39,7 @@ import {
   formatDuration,
   getUnlockedPhrases,
   type MetaStats,
+  type Milestone,
 } from "@/lib/meta";
 import type { ThemeMode } from "@/lib/storage";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -43,11 +50,23 @@ export interface SessionUserInfo {
   name: string;
 }
 
+const STAMP_SPARKLES = [
+  { sx: "-34px", sy: "-26px", color: "var(--primary)", delay: "170ms" },
+  { sx: "36px", sy: "-24px", color: "var(--end-bg)", delay: "190ms" },
+  { sx: "-40px", sy: "8px", color: "var(--start-bg)", delay: "210ms" },
+  { sx: "42px", sy: "10px", color: "var(--primary)", delay: "180ms" },
+  { sx: "-22px", sy: "32px", color: "var(--end-bg)", delay: "230ms" },
+  { sx: "24px", sy: "30px", color: "var(--start-bg)", delay: "200ms" },
+  { sx: "0px", sy: "-36px", color: "var(--end-bg)", delay: "160ms" },
+  { sx: "0px", sy: "36px", color: "var(--primary)", delay: "220ms" },
+] as const;
+
 interface VictorySheetProps {
   puzzle: Puzzle;
   solveSeconds: number;
   hintsUsed: number;
   meta: MetaStats;
+  newlyUnlockedStamps: Milestone[];
   nextTier: Tier | null;
   onClose: () => void;
   onPlayNextTier: (tier: Tier) => void;
@@ -59,6 +78,7 @@ export function VictorySheet({
   solveSeconds,
   hintsUsed,
   meta,
+  newlyUnlockedStamps,
   nextTier,
   onClose,
   onPlayNextTier,
@@ -147,8 +167,84 @@ export function VictorySheet({
           </div>
         </div>
 
+        {/* Newly Earned Stationery Stamp Celebration */}
+        {newlyUnlockedStamps.length > 0 && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="relative mb-4 overflow-hidden rounded-2xl border-2 border-[var(--primary)] bg-gradient-to-br from-[var(--primary-soft)]/80 via-[var(--surface)] to-[var(--end-soft)]/60 p-3 shadow-sm"
+          >
+            {/* Shimmer sweep */}
+            <div
+              aria-hidden="true"
+              className="animate-stamp-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent motion-reduce:hidden"
+            />
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[10px] font-extrabold tracking-widest text-[var(--primary)] uppercase">
+                {newlyUnlockedStamps.length > 1
+                  ? `${newlyUnlockedStamps.length} New Stamps Earned!`
+                  : "New Stamp Earned!"}
+              </span>
+              <span className="font-mono text-[10px] font-bold text-[var(--end-bg)]">
+                ✦ INKED
+              </span>
+            </div>
+            <div className="space-y-2.5">
+              {newlyUnlockedStamps.map((stamp, idx) => {
+                const delayMs = 140 + idx * 140;
+                return (
+                  <div
+                    key={stamp.id}
+                    className="flex items-center gap-3"
+                  >
+                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+                      {/* Expanding ink ring */}
+                      <span
+                        aria-hidden="true"
+                        style={{ animationDelay: `${delayMs + 120}ms` }}
+                        className="animate-stamp-ring pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--primary)] motion-reduce:hidden"
+                      />
+                      {/* Radial ink sparkles */}
+                      {STAMP_SPARKLES.map((sp, spIdx) => (
+                        <span
+                          key={spIdx}
+                          aria-hidden="true"
+                          style={
+                            {
+                              "--sx": sp.sx,
+                              "--sy": sp.sy,
+                              backgroundColor: sp.color,
+                              animationDelay: `${delayMs + 80 + spIdx * 18}ms`,
+                            } as CSSProperties
+                          }
+                          className="animate-stamp-sparkle pointer-events-none absolute top-1/2 left-1/2 h-1.5 w-1.5 rounded-full motion-reduce:hidden"
+                        />
+                      ))}
+                      {/* Rubber-stamp impression seal */}
+                      <div
+                        style={{ animationDelay: `${delayMs}ms` }}
+                        className="animate-stamp-press relative z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-dashed border-[var(--primary)] bg-[var(--surface)] text-xl font-bold text-[var(--primary)] shadow-sm"
+                      >
+                        {stamp.stampIcon}
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-[var(--foreground)]">
+                        {stamp.title}
+                      </div>
+                      <p className="text-xs text-[var(--muted)]">
+                        {stamp.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Unfinished Momentum: Single Closest Upcoming Milestone */}
-        {milestone && (
+        {milestone && newlyUnlockedStamps.length === 0 && (
           <div className="mb-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-[var(--foreground)]">

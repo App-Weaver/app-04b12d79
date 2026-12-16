@@ -175,6 +175,42 @@ class SoundEngine {
       osc.stop(t + 0.6);
     });
   }
+
+  playStampUnlock() {
+    this.vibrate([22, 40, 28]);
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Tactile ink-stamp thud
+    const thudOsc = ctx.createOscillator();
+    const thudGain = ctx.createGain();
+    thudOsc.type = "sine";
+    thudOsc.frequency.setValueAtTime(145, now);
+    thudOsc.frequency.exponentialRampToValueAtTime(52, now + 0.09);
+    thudGain.gain.setValueAtTime(0.13, now);
+    thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    thudOsc.connect(thudGain);
+    thudGain.connect(ctx.destination);
+    thudOsc.start(now);
+    thudOsc.stop(now + 0.11);
+
+    // Bright celebratory bell shimmer right after the stamp impression
+    [659.25, 880, 1174.66].forEach((freq, i) => {
+      const t = now + 0.07 + i * 0.055;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.075, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.38);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.42);
+    });
+  }
 }
 
 export const soundEngine = new SoundEngine();
