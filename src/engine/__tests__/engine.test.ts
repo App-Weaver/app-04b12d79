@@ -129,3 +129,61 @@ describe("Dual-End Phrase Tray & 2-Step Smart Hint Engine", () => {
     expect(isPuzzleSolved(puzzle, state)).toBe(true);
   });
 });
+
+describe("Meta stats & Stationery Stamps", () => {
+  it("counts Days Played by actual solvedAt day, not archive puzzle dateStr", async () => {
+    const { computeMetaStats } = await import("../../lib/meta");
+    const sameDaySolves = [
+      {
+        puzzleId: "archive:2026-12-01:warmup",
+        mode: "archive" as const,
+        dateStr: "2026-12-01",
+        tier: "warmup" as const,
+        solveSeconds: 25,
+        hintsUsed: 0,
+        solvedAt: "2026-12-15T15:00:00.000Z",
+      },
+      {
+        puzzleId: "archive:2026-12-02:standard",
+        mode: "archive" as const,
+        dateStr: "2026-12-02",
+        tier: "standard" as const,
+        solveSeconds: 45,
+        hintsUsed: 0,
+        solvedAt: "2026-12-15T15:10:00.000Z",
+      },
+      {
+        puzzleId: "archive:2026-12-03:challenge",
+        mode: "archive" as const,
+        dateStr: "2026-12-03",
+        tier: "challenge" as const,
+        solveSeconds: 90,
+        hintsUsed: 0,
+        solvedAt: "2026-12-15T15:25:00.000Z",
+      },
+    ];
+
+    const statsSameDay = computeMetaStats(sameDaySolves, "2026-12-15");
+    expect(statsSameDay.activeDays).toBe(1);
+    expect(statsSameDay.milestones.length).toBeGreaterThanOrEqual(25);
+    expect(statsSameDay.milestones.find((m) => m.id === "full-week")?.unlocked).toBe(false);
+    expect(statsSameDay.milestones.find((m) => m.id === "one-month")?.unlocked).toBe(false);
+
+    // Solving on 7 distinct calendar days unlocks Weekly Column
+    const weekSolves = Array.from({ length: 7 }, (_, i) => ({
+      puzzleId: `daily:2026-12-${String(i + 1).padStart(2, "0")}:warmup`,
+      mode: "daily" as const,
+      dateStr: `2026-12-${String(i + 1).padStart(2, "0")}`,
+      tier: "warmup" as const,
+      solveSeconds: 40,
+      hintsUsed: 0,
+      solvedAt: `2026-12-${String(i + 1).padStart(2, "0")}T16:00:00.000Z`,
+    }));
+
+    const statsWeek = computeMetaStats(weekSolves, "2026-12-15");
+    expect(statsWeek.activeDays).toBe(7);
+    expect(statsWeek.milestones.find((m) => m.id === "three-days")?.unlocked).toBe(true);
+    expect(statsWeek.milestones.find((m) => m.id === "full-week")?.unlocked).toBe(true);
+    expect(statsWeek.milestones.find((m) => m.id === "two-weeks")?.unlocked).toBe(false);
+  });
+});

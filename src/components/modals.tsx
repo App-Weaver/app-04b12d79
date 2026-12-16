@@ -524,14 +524,14 @@ export function StatsDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex h-[100dvh] w-full items-center justify-center bg-black/45 px-3 py-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4"
+      className="fixed inset-0 z-50 flex h-[100dvh] w-full items-stretch justify-center bg-black/45 p-0 sm:p-3"
       role="dialog"
       aria-modal="true"
       aria-label="Stats, Stamps, and Leaderboard"
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up flex h-[min(82dvh,42rem)] max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl sm:p-5"
+        className="animate-sheet-up flex h-full max-h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-[var(--surface)] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:border sm:border-[var(--border)] sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex shrink-0 items-center justify-between">
@@ -678,8 +678,14 @@ export function StatsDrawer({
 
             {/* Stationery Stamps Collection */}
             <div>
-              <div className="mb-2 text-xs font-bold tracking-wide text-[var(--muted)] uppercase">
-                Stationery Stamps
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-bold tracking-wide text-[var(--muted)] uppercase">
+                  Stationery Stamps
+                </span>
+                <span className="font-mono text-[11px] font-bold text-[var(--primary)]">
+                  {meta.milestones.filter((m) => m.unlocked).length} /{" "}
+                  {meta.milestones.length}
+                </span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {meta.milestones.map((m) => (
