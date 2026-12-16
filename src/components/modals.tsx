@@ -435,6 +435,14 @@ export function StatsDrawer({
       : "";
 
   useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
     if (tab !== "leaderboard") return;
     let cancelled = false;
     async function load() {
@@ -516,14 +524,14 @@ export function StatsDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex h-[100dvh] w-full items-center justify-center bg-black/45 px-3 py-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Stats, Stamps, and Leaderboard"
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up flex h-full max-h-full w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl sm:h-[min(85dvh,44rem)] sm:max-h-[86dvh] sm:p-5"
+        className="animate-sheet-up flex h-[min(82dvh,42rem)] max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex shrink-0 items-center justify-between">
@@ -606,7 +614,7 @@ export function StatsDrawer({
         </div>
 
         {tab === "stats" ? (
-          <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
             {/* Summary Metrics */}
             <div className="mb-4 grid grid-cols-3 gap-2">
               <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
@@ -786,7 +794,7 @@ export function StatsDrawer({
             </div>
 
             {/* Phrasebook Cards */}
-            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5">
               {filteredPhrases.map((entry) => {
                 const isUnlocked = unlockedSet.has(entry.phrase);
                 return (
@@ -829,7 +837,7 @@ export function StatsDrawer({
             </div>
           </div>
         ) : (
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-0.5">
             {/* Display Name Form — No Sign-in Required */}
             <form
               onSubmit={(e) => void handleSaveLeaderboardName(e)}
