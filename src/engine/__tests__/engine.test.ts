@@ -197,4 +197,13 @@ describe("Meta stats & Stationery Stamps", () => {
     expect(statsWeek.milestones.find((m) => m.id === "full-week")?.unlocked).toBe(true);
     expect(statsWeek.milestones.find((m) => m.id === "two-weeks")?.unlocked).toBe(false);
   });
+
+  it("computes PWA install prompt target at 10 solves or +10 more for 10+ players", async () => {
+    const { computeInstallPromptTarget } = await import("../../lib/pwa");
+    expect(computeInstallPromptTarget(0, null)).toBe(10);
+    expect(computeInstallPromptTarget(9, null)).toBe(10);
+    expect(computeInstallPromptTarget(10, null)).toBe(20);
+    expect(computeInstallPromptTarget(27, null)).toBe(37);
+    expect(computeInstallPromptTarget(15, 20)).toBe(20);
+  });
 });

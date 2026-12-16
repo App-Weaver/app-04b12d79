@@ -42,6 +42,7 @@ import { LetterlineBoard } from "@/components/letterline-board";
 import { PhraseTray } from "@/components/phrase-tray";
 import {
   ArchiveDrawer,
+  InstallPromptModal,
   SettingsDrawer,
   StatsDrawer,
   VictorySheet,
@@ -50,6 +51,12 @@ import {
 import { VisualTutorialModal } from "@/components/visual-tutorial";
 import type { SolveRecord } from "@/lib/letterline-db";
 import { computeMetaStats, formatDuration, type Milestone } from "@/lib/meta";
+import {
+  computeInstallPromptTarget,
+  isIosDevice,
+  isRunningStandalone,
+  type BeforeInstallPromptEvent,
+} from "@/lib/pwa";
 import { soundEngine } from "@/lib/sound";
 import {
   getOrCreatePlayerId,
@@ -108,12 +115,79 @@ export function LetterlineApp({
   const [newlyUnlockedStamps, setNewlyUnlockedStamps] = useState<Milestone[]>(
     [],
   );
+  const [installPromptTarget, setInstallPromptTarget] = useState<number | null>(
+    null,
+  );
+  const [installPromptDismissed, setInstallPromptDismissed] = useState(false);
+  const [pendingInstallPrompt, setPendingInstallPrompt] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [isAppInstalled, setIsAppInstalled] = useState(false);
+  const [isIos, setIsIos] = useState(false);
 
   const [modal, setModal] = useState<
-    "none" | "victory" | "archive" | "stats" | "settings" | "tutorial"
+    "none" | "victory" | "archive" | "stats" | "settings" | "tutorial" | "install"
   >("none");
 
   const hydratedRef = useRef(false);
+  const hadSavedInstallTargetRef = useRef(false);
+
+  // Register minimal PWA service worker & capture native install prompt events
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setIsAppInstalled(isRunningStandalone());
+      setIsIos(isIosDevice());
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Ignore service worker registration failures in restricted environments
+      });
+    }
+
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const handleAppInstalled = () => {
+      setIsAppInstalled(true);
+      setDeferredInstallPrompt(null);
+      setInstallPromptDismissed(true);
+      setPendingInstallPrompt(false);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleAppInstalled);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = useCallback(async (): Promise<
+    "accepted" | "dismissed" | "manual"
+  > => {
+    if (!deferredInstallPrompt) {
+      return "manual";
+    }
+    try {
+      await deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      setDeferredInstallPrompt(null);
+      if (choice.outcome === "accepted") {
+        setIsAppInstalled(true);
+        setInstallPromptDismissed(true);
+        setPendingInstallPrompt(false);
+        return "accepted";
+      }
+      return "dismissed";
+    } catch {
+      return "manual";
+    }
+  }, [deferredInstallPrompt]);
 
   // Sync local calendar date on mount + load prefs & local solves
   useEffect(() => {
@@ -140,6 +214,14 @@ export function LetterlineApp({
 
       const localSolves = loadSolves();
       setSolves(localSolves);
+      hadSavedInstallTargetRef.current = prefs.installPromptTarget !== null;
+      setInstallPromptDismissed(prefs.installPromptDismissed);
+      setInstallPromptTarget(
+        computeInstallPromptTarget(
+          localSolves.length,
+          prefs.installPromptTarget,
+        ),
+      );
 
       // Load today's warm-up puzzle & restore in-progress state if present
       const initialPuzzle =
@@ -179,6 +261,11 @@ export function LetterlineApp({
               const merged = mergeSolves(localSolves, data.solves);
               setSolves(merged);
               saveSolves(merged);
+              if (!hadSavedInstallTargetRef.current) {
+                setInstallPromptTarget(
+                  computeInstallPromptTarget(merged.length, null),
+                );
+              }
               setSyncStatus("synced");
             } else {
               setSyncStatus("offline");
@@ -244,9 +331,25 @@ export function LetterlineApp({
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     if (hydratedRef.current) {
-      savePrefs({ theme, muted, tipDismissed, tutorialSeen, displayName });
+      savePrefs({
+        theme,
+        muted,
+        tipDismissed,
+        tutorialSeen,
+        displayName,
+        installPromptTarget,
+        installPromptDismissed,
+      });
     }
-  }, [theme, muted, tipDismissed, tutorialSeen, displayName]);
+  }, [
+    theme,
+    muted,
+    tipDismissed,
+    tutorialSeen,
+    displayName,
+    installPromptTarget,
+    installPromptDismissed,
+  ]);
 
   // Solve timer (ticks only while actively playing & not solved)
   useEffect(() => {
@@ -338,6 +441,14 @@ export function LetterlineApp({
         } else {
           queueMicrotask(() => setNewlyUnlockedStamps([]));
         }
+        if (
+          !isAppInstalled &&
+          !installPromptDismissed &&
+          installPromptTarget !== null &&
+          merged.length >= installPromptTarget
+        ) {
+          queueMicrotask(() => setPendingInstallPrompt(true));
+        }
 
         saveSolves(merged);
         const activePlayerId = playerId || getOrCreatePlayerId();
@@ -393,6 +504,9 @@ export function LetterlineApp({
       displayName,
       playerId,
       todayDateStr,
+      isAppInstalled,
+      installPromptDismissed,
+      installPromptTarget,
     ],
   );
 
@@ -1513,17 +1627,36 @@ export function LetterlineApp({
           meta={meta}
           newlyUnlockedStamps={newlyUnlockedStamps}
           nextTier={nextTier}
-          onClose={() => setModal("none")}
-          onPlayNextTier={(tier) =>
+          onClose={() => {
+            if (pendingInstallPrompt && !isAppInstalled) {
+              setPendingInstallPrompt(false);
+              setModal("install");
+            } else {
+              setModal("none");
+            }
+          }}
+          onPlayNextTier={(tier) => {
+            const shouldPromptInstall = pendingInstallPrompt && !isAppInstalled;
             loadPuzzle(
               getDailyPuzzle(
                 activeDateStr,
                 tier,
                 puzzle.mode === "archive" ? "archive" : "daily",
               ),
-            )
-          }
-          onPlayUnlimited={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+            );
+            if (shouldPromptInstall) {
+              setPendingInstallPrompt(false);
+              setModal("install");
+            }
+          }}
+          onPlayUnlimited={() => {
+            const shouldPromptInstall = pendingInstallPrompt && !isAppInstalled;
+            loadPuzzle(getUnlimitedPuzzle(puzzle.tier));
+            if (shouldPromptInstall) {
+              setPendingInstallPrompt(false);
+              setModal("install");
+            }
+          }}
         />
       )}
 
@@ -1573,7 +1706,25 @@ export function LetterlineApp({
           }}
           sessionUser={sessionUser}
           syncStatus={syncStatus}
+          isAppInstalled={isAppInstalled}
+          canPromptInstall={deferredInstallPrompt !== null}
+          isIos={isIos}
+          onInstallApp={handleInstallApp}
           onClose={() => setModal("none")}
+        />
+      )}
+
+      {modal === "install" && (
+        <InstallPromptModal
+          totalSolved={solves.length}
+          canPromptInstall={deferredInstallPrompt !== null}
+          isIos={isIos}
+          onInstall={handleInstallApp}
+          onDismiss={() => {
+            setInstallPromptDismissed(true);
+            setPendingInstallPrompt(false);
+            setModal("none");
+          }}
         />
       )}
 

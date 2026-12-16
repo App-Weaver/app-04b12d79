@@ -15,11 +15,13 @@ import {
   Check,
   Copy,
   Crown,
+  Download,
   Lock,
   Play,
   Repeat,
   Settings,
   Share2,
+  Smartphone,
   Trophy,
   Volume2,
   VolumeX,
@@ -1059,6 +1061,10 @@ interface SettingsDrawerProps {
   onToggleMuted: () => void;
   sessionUser: SessionUserInfo | null;
   syncStatus: "idle" | "syncing" | "synced" | "offline";
+  isAppInstalled: boolean;
+  canPromptInstall: boolean;
+  isIos: boolean;
+  onInstallApp: () => Promise<"accepted" | "dismissed" | "manual">;
   onClose: () => void;
 }
 
@@ -1069,8 +1075,20 @@ export function SettingsDrawer({
   onToggleMuted,
   sessionUser,
   syncStatus,
+  isAppInstalled,
+  canPromptInstall,
+  isIos,
+  onInstallApp,
   onClose,
 }: SettingsDrawerProps) {
+  const [showManualInstall, setShowManualInstall] = useState(false);
+
+  const handleInstallClick = async () => {
+    const result = await onInstallApp();
+    if (result === "manual") {
+      setShowManualInstall((v) => !v);
+    }
+  };
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
@@ -1159,6 +1177,47 @@ export function SettingsDrawer({
           </button>
         </div>
 
+        {/* Install App (PWA) */}
+        <div className="mb-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Smartphone className="h-4 w-4 shrink-0 text-[var(--primary)]" />
+              <div>
+                <div className="text-xs font-bold text-[var(--foreground)]">
+                  Install App
+                </div>
+                <div className="text-[11px] text-[var(--muted)]">
+                  {isAppInstalled
+                    ? "Installed on this device"
+                    : "Full-screen play & instant launch from your home screen"}
+                </div>
+              </div>
+            </div>
+            {isAppInstalled ? (
+              <span className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[var(--start-bg)]/40 bg-[var(--start-soft)] px-3 text-xs font-bold text-[var(--start-bg)]">
+                <Check className="h-3.5 w-3.5" />
+                Installed
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleInstallClick()}
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-xs transition hover:opacity-90 active:scale-95"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Install</span>
+              </button>
+            )}
+          </div>
+          {!isAppInstalled && showManualInstall && !canPromptInstall && (
+            <p className="animate-notice-in mt-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-[11px] leading-snug text-[var(--muted)]">
+              {isIos
+                ? 'In Safari, tap the Share button at the bottom of the screen, then select "Add to Home Screen".'
+                : 'Open your browser menu (⋮ or address bar icon) and select "Install Letterline" or "Add to Home Screen".'}
+            </p>
+          )}
+        </div>
+
         {/* Optional Cloud Sync via Neon Auth */}
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
           <div className="flex items-center justify-between gap-2">
@@ -1193,6 +1252,110 @@ export function SettingsDrawer({
               </Link>
             )}
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function InstallPromptModal({
+  totalSolved,
+  canPromptInstall,
+  isIos,
+  onInstall,
+  onDismiss,
+}: {
+  totalSolved: number;
+  canPromptInstall: boolean;
+  isIos: boolean;
+  onInstall: () => Promise<"accepted" | "dismissed" | "manual">;
+  onDismiss: () => void;
+}) {
+  const [showManualSteps, setShowManualSteps] = useState(false);
+
+  const handleInstall = async () => {
+    if (showManualSteps && !canPromptInstall) {
+      onDismiss();
+      return;
+    }
+    const result = await onInstall();
+    if (result === "accepted") {
+      onDismiss();
+    } else if (result === "manual") {
+      setShowManualSteps(true);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Install Letterline app"
+      onClick={onDismiss}
+    >
+      <div
+        className="animate-sheet-up w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">
+              <Smartphone className="h-5 w-5" />
+            </div>
+            <div>
+              <span className="inline-block rounded-full bg-[var(--primary-soft)] px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--primary)] uppercase">
+                {totalSolved} Puzzles Solved
+              </span>
+              <h2 className="mt-0.5 text-base font-extrabold text-[var(--foreground)]">
+                Install Letterline?
+              </h2>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Dismiss install prompt"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <p className="mb-4 text-xs leading-relaxed text-[var(--muted)]">
+          Add Letterline to your home screen or desktop for a cleaner,
+          full-screen board and instant one-tap launch — no browser bars in the
+          way.
+        </p>
+
+        {showManualSteps && !canPromptInstall && (
+          <div className="animate-notice-in mb-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3 text-xs leading-snug text-[var(--foreground)]">
+            {isIos
+              ? 'Tap the Share button in Safari, then choose "Add to Home Screen" and tap Add.'
+              : 'Open your browser menu (⋮ or install icon in the address bar) and choose "Install Letterline" or "Add to Home Screen".'}
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => void handleInstall()}
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+          >
+            <Download className="h-4 w-4" />
+            <span>
+              {showManualSteps && !canPromptInstall
+                ? "Got It"
+                : "Install Letterline"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="flex min-h-[42px] w-full items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4 text-xs font-bold text-[var(--muted)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] active:scale-[0.98]"
+          >
+            Not Now
+          </button>
         </div>
       </div>
     </div>

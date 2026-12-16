@@ -24,6 +24,8 @@ export interface UserPrefs {
   tipDismissed: boolean;
   tutorialSeen: boolean;
   displayName: string;
+  installPromptTarget: number | null;
+  installPromptDismissed: boolean;
 }
 
 const DEFAULT_PREFS: UserPrefs = {
@@ -32,6 +34,8 @@ const DEFAULT_PREFS: UserPrefs = {
   tipDismissed: false,
   tutorialSeen: false,
   displayName: "",
+  installPromptTarget: null,
+  installPromptDismissed: false,
 };
 
 export function getOrCreatePlayerId(): string {
@@ -63,6 +67,13 @@ export function loadPrefs(): UserPrefs {
       tipDismissed: Boolean(parsed.tipDismissed),
       tutorialSeen: Boolean(parsed.tutorialSeen),
       displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 24) : "",
+      installPromptTarget:
+        typeof parsed.installPromptTarget === "number" &&
+        Number.isFinite(parsed.installPromptTarget) &&
+        parsed.installPromptTarget > 0
+          ? Math.floor(parsed.installPromptTarget)
+          : null,
+      installPromptDismissed: Boolean(parsed.installPromptDismissed),
     };
   } catch {
     return DEFAULT_PREFS;
