@@ -516,17 +516,17 @@ export function StatsDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Stats, Stamps, and Leaderboard"
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up flex h-full max-h-full w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl sm:h-[min(85dvh,44rem)] sm:max-h-[86dvh] sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex shrink-0 items-center justify-between">
           <div className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-[var(--primary)]" />
             <div>
@@ -550,7 +550,7 @@ export function StatsDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close trophy menu"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -560,7 +560,7 @@ export function StatsDrawer({
         <div
           role="tablist"
           aria-label="Trophy views"
-          className="mb-4 grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1"
+          className="mb-4 grid shrink-0 grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1"
         >
           <button
             type="button"
@@ -606,7 +606,7 @@ export function StatsDrawer({
         </div>
 
         {tab === "stats" ? (
-          <>
+          <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
             {/* Summary Metrics */}
             <div className="mb-4 grid grid-cols-3 gap-2">
               <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
@@ -698,11 +698,11 @@ export function StatsDrawer({
                 ))}
               </div>
             </div>
-          </>
+          </div>
         ) : tab === "phrasebook" ? (
-          <div className="space-y-3">
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
             {/* Progress Bar */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <div className="shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
               <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
                 <span>Collection Progress</span>
                 <span className="font-mono text-[var(--primary)]">
@@ -723,7 +723,7 @@ export function StatsDrawer({
             </div>
 
             {/* Category Filter Pills */}
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-1">
               {(["All", ...PHRASE_CATEGORIES] as const).map((cat) => (
                 <button
                   key={cat}
@@ -741,7 +741,7 @@ export function StatsDrawer({
             </div>
 
             {/* Tier Filter Pills + Quick Practice Action */}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex shrink-0 items-center justify-between gap-2">
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -786,7 +786,7 @@ export function StatsDrawer({
             </div>
 
             {/* Phrasebook Cards */}
-            <div className="max-h-72 space-y-1.5 overflow-y-auto pr-0.5">
+            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
               {filteredPhrases.map((entry) => {
                 const isUnlocked = unlockedSet.has(entry.phrase);
                 return (
@@ -829,7 +829,7 @@ export function StatsDrawer({
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
             {/* Display Name Form — No Sign-in Required */}
             <form
               onSubmit={(e) => void handleSaveLeaderboardName(e)}
