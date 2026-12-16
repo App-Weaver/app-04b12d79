@@ -275,6 +275,7 @@ export function LetterlineApp({
     setHistory([]);
     setFuture([]);
     setNewlyUnlockedStamps([]);
+    setShakeKey(0);
     setModal("none");
 
     const saved = loadBoardState(nextPuzzle.id);

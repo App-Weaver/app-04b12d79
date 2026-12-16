@@ -68,8 +68,27 @@ export function LetterlineBoard({
 
   const [focusedCell, setFocusedCell] = useState<Coord | null>(null);
   const [particles, setParticles] = useState<Particle[]>([]);
+  const [isShaking, setIsShaking] = useState(false);
   const particleIdRef = useRef(0);
   const prevSolvedRef = useRef(solved);
+  const lastShakeKeyRef = useRef(shakeKey);
+
+  useEffect(() => {
+    if (shakeKey === lastShakeKeyRef.current) return;
+    lastShakeKeyRef.current = shakeKey;
+    if (shakeKey <= 0) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      setIsShaking(true);
+    });
+    const timer = window.setTimeout(() => {
+      setIsShaking(false);
+    }, 280);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+    };
+  }, [shakeKey]);
 
   const spawnBurst = useCallback(
     (cells: Coord[], color: string, countPerCell = 5) => {
@@ -317,9 +336,9 @@ export function LetterlineBoard({
 
   return (
     <div
-      key={shakeKey}
+      onAnimationEnd={() => setIsShaking(false)}
       className={`mx-auto w-full max-w-[400px] select-none ${
-        shakeKey > 0 ? "animate-micro-shake" : ""
+        isShaking ? "animate-micro-shake" : ""
       }`}
     >
       {/* Column Rim Row */}
