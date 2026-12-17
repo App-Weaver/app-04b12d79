@@ -86,6 +86,7 @@ export function VisualTutorialModal({
   const [demoProgress, setDemoProgress] = useState(0);
 
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const dragRef = useRef<{
     pointerId: number;
     lastCell: Coord;
@@ -333,6 +334,7 @@ export function VisualTutorialModal({
     if (!cell) return;
 
     e.preventDefault();
+    e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
 
     // First touch switches from demo animation to interactive drawing mode
@@ -396,6 +398,7 @@ export function VisualTutorialModal({
   const handleGridPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
+    e.stopPropagation();
     dragRef.current = null;
 
     if (!drag.moved) {
@@ -479,6 +482,60 @@ export function VisualTutorialModal({
     soundEngine.playBacktrack();
   };
 
+  const startSwipeIfOutsideGrid = (
+    target: EventTarget | null,
+    x: number,
+    y: number,
+  ) => {
+    if (
+      gridRef.current &&
+      target instanceof Node &&
+      gridRef.current.contains(target)
+    ) {
+      swipeStartRef.current = null;
+      return;
+    }
+    swipeStartRef.current = { x, y };
+  };
+
+  const finishSwipe = (x: number, y: number) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start) return;
+
+    const dx = x - start.x;
+    const dy = y - start.y;
+    if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+      if (dx < 0) {
+        setStep((s) => Math.min(STEPS.length - 1, s + 1));
+      } else {
+        setStep((s) => Math.max(0, s - 1));
+      }
+    }
+  };
+
+  const handleModalPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return; // Handled reliably via touchstart/touchend
+    startSwipeIfOutsideGrid(e.target, e.clientX, e.clientY);
+  };
+
+  const handleModalPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    finishSwipe(e.clientX, e.clientY);
+  };
+
+  const handleModalTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    if (!t) return;
+    startSwipeIfOutsideGrid(e.target, t.clientX, t.clientY);
+  };
+
+  const handleModalTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const t = e.changedTouches[0];
+    if (!t) return;
+    finishSwipe(t.clientX, t.clientY);
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center"
@@ -488,8 +545,18 @@ export function VisualTutorialModal({
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up w-full max-w-sm touch-pan-y rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
+        onPointerDown={handleModalPointerDown}
+        onPointerUp={handleModalPointerUp}
+        onPointerCancel={() => {
+          swipeStartRef.current = null;
+        }}
+        onTouchStart={handleModalTouchStart}
+        onTouchEnd={handleModalTouchEnd}
+        onTouchCancel={() => {
+          swipeStartRef.current = null;
+        }}
       >
         <div className="mb-3 flex items-center justify-between">
           <div>
