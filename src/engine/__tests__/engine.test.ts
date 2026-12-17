@@ -206,4 +206,36 @@ describe("Meta stats & Stationery Stamps", () => {
     expect(computeInstallPromptTarget(27, null)).toBe(37);
     expect(computeInstallPromptTarget(15, 20)).toBe(20);
   });
+
+  it("tracks phrase collection progress by difficulty tier and phrase category", async () => {
+    const { getPhraseCollectionProgress } = await import("../../lib/meta");
+    const puzzle = getDailyPuzzle("2026-12-17", "warmup", "daily");
+
+    const before = getPhraseCollectionProgress([], puzzle.tier, puzzle.category);
+    expect(before.tierUnlocked).toBe(0);
+    expect(before.tierTotal).toBeGreaterThan(0);
+    expect(before.categoryUnlocked).toBe(0);
+    expect(before.categoryTotal).toBeGreaterThan(0);
+
+    const after = getPhraseCollectionProgress(
+      [
+        {
+          puzzleId: puzzle.id,
+          mode: "daily",
+          dateStr: "2026-12-17",
+          tier: puzzle.tier,
+          phrase: puzzle.phrase,
+          solveSeconds: 22,
+          hintsUsed: 0,
+          solvedAt: "2026-12-17T12:00:00.000Z",
+        },
+      ],
+      puzzle.tier,
+      puzzle.category,
+    );
+    expect(after.tierUnlocked).toBe(1);
+    expect(after.tierTotal).toBe(before.tierTotal);
+    expect(after.categoryUnlocked).toBe(1);
+    expect(after.categoryTotal).toBe(before.categoryTotal);
+  });
 });

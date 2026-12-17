@@ -51,7 +51,13 @@ import {
 } from "@/components/modals";
 import { VisualTutorialModal } from "@/components/visual-tutorial";
 import type { SolveRecord } from "@/lib/letterline-db";
-import { computeMetaStats, formatDuration, type Milestone } from "@/lib/meta";
+import {
+  computeMetaStats,
+  formatDuration,
+  getPhraseCollectionProgress,
+  getUnlockedPhrases,
+  type Milestone,
+} from "@/lib/meta";
 import {
   computeInstallPromptTarget,
   isIosDevice,
@@ -133,6 +139,7 @@ export function LetterlineApp({
   const [newlyUnlockedStamps, setNewlyUnlockedStamps] = useState<Milestone[]>(
     [],
   );
+  const [isNewPhraseDiscovery, setIsNewPhraseDiscovery] = useState(false);
   const [installPromptTarget, setInstallPromptTarget] = useState<number | null>(
     null,
   );
@@ -400,6 +407,7 @@ export function LetterlineApp({
     setHistory([]);
     setFuture([]);
     setNewlyUnlockedStamps([]);
+    setIsNewPhraseDiscovery(false);
     setShakeKey(0);
     setModal("none");
 
@@ -438,6 +446,10 @@ export function LetterlineApp({
     () => computeMetaStats(solves, todayDateStr),
     [solves, todayDateStr],
   );
+  const phraseProgress = useMemo(
+    () => getPhraseCollectionProgress(solves, puzzle.tier, puzzle.category),
+    [solves, puzzle.tier, puzzle.category],
+  );
 
   const recordVictory = useCallback(
     (finalSeconds: number, finalHints: number) => {
@@ -452,6 +464,8 @@ export function LetterlineApp({
         solvedAt: new Date().toISOString(),
       };
       setSolves((prev) => {
+        const prevUnlockedPhrases = getUnlockedPhrases(prev);
+        const isFirstTimePhrase = !prevUnlockedPhrases.has(puzzle.phrase);
         const prevMeta = computeMetaStats(prev, todayDateStr);
         const prevUnlockedIds = new Set(
           prevMeta.milestones.filter((m) => m.unlocked).map((m) => m.id),
@@ -461,6 +475,7 @@ export function LetterlineApp({
         const unlockedNow = nextMeta.milestones.filter(
           (m) => m.unlocked && !prevUnlockedIds.has(m.id),
         );
+        queueMicrotask(() => setIsNewPhraseDiscovery(isFirstTimePhrase));
         if (unlockedNow.length > 0) {
           queueMicrotask(() => {
             setNewlyUnlockedStamps(unlockedNow);
@@ -1717,6 +1732,8 @@ export function LetterlineApp({
           hintsUsed={hintsUsed}
           meta={meta}
           newlyUnlockedStamps={newlyUnlockedStamps}
+          isNewPhraseDiscovery={isNewPhraseDiscovery}
+          phraseProgress={phraseProgress}
           nextTier={nextTier}
           onClose={() => {
             if (pendingInstallPrompt && !isAppInstalled) {

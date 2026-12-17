@@ -1,7 +1,7 @@
 import type { SolveRecord } from "./letterline-db";
 import type { Puzzle, Tier } from "../engine/types";
 import { coordKey } from "../engine/graph";
-import { getDailyPuzzle } from "../engine/generator";
+import { getAllPhrases, getDailyPuzzle } from "../engine/generator";
 
 export interface Milestone {
   id: string;
@@ -542,4 +542,47 @@ export function getUnlockedPhrases(solves: SolveRecord[]): Set<string> {
     }
   }
   return unlocked;
+}
+
+export interface PhraseCollectionProgress {
+  tierUnlocked: number;
+  tierTotal: number;
+  categoryUnlocked: number;
+  categoryTotal: number;
+}
+
+/**
+ * Returns how many unique phrases the player has discovered out of the total
+ * for the given puzzle difficulty tier and phrase category.
+ */
+export function getPhraseCollectionProgress(
+  solves: SolveRecord[],
+  tier: Tier,
+  category: string,
+): PhraseCollectionProgress {
+  const unlocked = getUnlockedPhrases(solves);
+  const allPhrases = getAllPhrases();
+  let tierUnlocked = 0;
+  let tierTotal = 0;
+  let categoryUnlocked = 0;
+  let categoryTotal = 0;
+
+  for (const entry of allPhrases) {
+    const isUnlocked = unlocked.has(entry.phrase);
+    if (entry.tier === tier) {
+      tierTotal++;
+      if (isUnlocked) tierUnlocked++;
+    }
+    if (entry.category === category) {
+      categoryTotal++;
+      if (isUnlocked) categoryUnlocked++;
+    }
+  }
+
+  return {
+    tierUnlocked,
+    tierTotal,
+    categoryUnlocked,
+    categoryTotal,
+  };
 }

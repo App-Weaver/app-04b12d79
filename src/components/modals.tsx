@@ -49,6 +49,7 @@ import {
   getUnlockedPhrases,
   type MetaStats,
   type Milestone,
+  type PhraseCollectionProgress,
 } from "@/lib/meta";
 import type { ThemeMode } from "@/lib/storage";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -76,6 +77,8 @@ interface VictorySheetProps {
   hintsUsed: number;
   meta: MetaStats;
   newlyUnlockedStamps: Milestone[];
+  isNewPhraseDiscovery: boolean;
+  phraseProgress: PhraseCollectionProgress;
   nextTier: Tier | null;
   onClose: () => void;
   onPlayNextTier: (tier: Tier) => void;
@@ -88,6 +91,8 @@ export function VictorySheet({
   hintsUsed,
   meta,
   newlyUnlockedStamps,
+  isNewPhraseDiscovery,
+  phraseProgress,
   nextTier,
   onClose,
   onPlayNextTier,
@@ -119,6 +124,25 @@ export function VictorySheet({
   const pct = milestone
     ? Math.min(100, Math.round((milestone.current / milestone.target) * 100))
     : 100;
+  const tierPct =
+    phraseProgress.tierTotal > 0
+      ? Math.min(
+          100,
+          Math.round(
+            (phraseProgress.tierUnlocked / phraseProgress.tierTotal) * 100,
+          ),
+        )
+      : 0;
+  const categoryPct =
+    phraseProgress.categoryTotal > 0
+      ? Math.min(
+          100,
+          Math.round(
+            (phraseProgress.categoryUnlocked / phraseProgress.categoryTotal) *
+              100,
+          ),
+        )
+      : 0;
 
   return (
     <div
@@ -129,7 +153,7 @@ export function VictorySheet({
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between">
@@ -173,6 +197,72 @@ export function VictorySheet({
               {meta.totalSolved}
             </div>
             <div className="text-[11px] text-[var(--muted)]">Solved</div>
+          </div>
+        </div>
+
+        {/* Phrase Discovery & Collection Progress */}
+        <div
+          className={`mb-4 rounded-2xl border p-3 transition-colors ${
+            isNewPhraseDiscovery
+              ? "animate-notice-in border-[var(--start-bg)]/45 bg-[var(--start-soft)]/55"
+              : "border-[var(--border)] bg-[var(--background)]"
+          }`}
+        >
+          {isNewPhraseDiscovery ? (
+            <div className="mb-2.5 flex items-start gap-2">
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--start-bg)] text-[var(--start-ink)]">
+                <BookMarked className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-[var(--foreground)]">
+                  New Phrase Discovered!
+                </div>
+                <p className="text-[11px] leading-snug text-[var(--muted)]">
+                  First time completing this phrase — added to your Phrasebook.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">
+              <BookMarked className="h-3.5 w-3.5 text-[var(--primary)]" />
+              <span>Phrasebook Progress</span>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[var(--foreground)]">
+                  {TIER_CONFIG[puzzle.tier].label} ({TIER_CONFIG[puzzle.tier].shortLabel})
+                </span>
+                <span className="font-mono text-[11px] font-bold text-[var(--primary)]">
+                  {phraseProgress.tierUnlocked}/{phraseProgress.tierTotal} phrases
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                <div
+                  className="h-full rounded-full bg-[var(--primary)] transition-all duration-300 motion-reduce:transition-none"
+                  style={{ width: `${tierPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[var(--foreground)]">
+                  {puzzle.category}
+                </span>
+                <span className="font-mono text-[11px] font-bold text-[var(--start-bg)]">
+                  {phraseProgress.categoryUnlocked}/{phraseProgress.categoryTotal} phrases
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                <div
+                  className="h-full rounded-full bg-[var(--start-bg)] transition-all duration-300 motion-reduce:transition-none"
+                  style={{ width: `${categoryPct}%` }}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
