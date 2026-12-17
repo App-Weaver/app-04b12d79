@@ -475,6 +475,19 @@ export function LetterlineApp({
         }
         const activeName = (displayName || sessionUser?.name || "").trim();
         if (activeName && (sessionUser || activePlayerId) && isOnline) {
+          const dailySolvesPayload =
+            (puzzle.mode === "daily" || puzzle.mode === "archive") &&
+            puzzle.dateStr
+              ? [
+                  {
+                    dateStr: puzzle.dateStr,
+                    tier: puzzle.tier,
+                    solveSeconds: finalSeconds,
+                    hintsUsed: finalHints,
+                    solvedAt: record.solvedAt,
+                  },
+                ]
+              : [];
           void fetch("/api/leaderboard", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -488,6 +501,7 @@ export function LetterlineApp({
               bestStandardSec: nextMeta.byTier.standard.bestSeconds,
               bestChallengeSec: nextMeta.byTier.challenge.bestSeconds,
               bestGeniusSec: nextMeta.byTier.genius.bestSeconds,
+              dailySolves: dailySolvesPayload,
             }),
           }).catch(() => {});
         }
@@ -1686,6 +1700,9 @@ export function LetterlineApp({
           displayName={displayName}
           playerId={playerId}
           sessionUser={sessionUser}
+          todayDateStr={todayDateStr}
+          activeDateStr={activeDateStr}
+          currentTier={puzzle.tier}
           onChangeDisplayName={setDisplayName}
           onStartPracticeCategory={(tier, category) => {
             loadPuzzle(getUnlimitedPuzzle(tier, undefined, category));

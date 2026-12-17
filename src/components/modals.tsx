@@ -13,6 +13,8 @@ import {
   BookMarked,
   Calendar,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Crown,
   Download,
@@ -22,6 +24,7 @@ import {
   Settings,
   Share2,
   Smartphone,
+  Timer,
   Trophy,
   Volume2,
   VolumeX,
@@ -35,7 +38,11 @@ import {
   type Tier,
 } from "@/engine/types";
 import { getAllPhrases } from "@/engine/generator";
-import type { LeaderboardEntry, SolveRecord } from "@/lib/letterline-db";
+import type {
+  DailyLeaderboardEntry,
+  LeaderboardEntry,
+  SolveRecord,
+} from "@/lib/letterline-db";
 import {
   buildShareCard,
   formatDuration,
@@ -475,9 +482,22 @@ interface StatsDrawerProps {
   displayName: string;
   playerId: string;
   sessionUser: SessionUserInfo | null;
+  todayDateStr: string;
+  activeDateStr: string;
+  currentTier: Tier;
   onChangeDisplayName: (name: string) => void;
   onStartPracticeCategory: (tier: Tier, category: string) => void;
   onClose: () => void;
+}
+
+function shiftDateStr(dateStr: string, deltaDays: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  const ny = dt.getUTCFullYear();
+  const nm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const nd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${ny}-${nm}-${nd}`;
 }
 
 function maskPhrase(phrase: string): string {
@@ -493,6 +513,9 @@ export function StatsDrawer({
   displayName,
   playerId,
   sessionUser,
+  todayDateStr,
+  activeDateStr,
+  currentTier,
   onChangeDisplayName,
   onStartPracticeCategory,
   onClose,
@@ -503,7 +526,11 @@ export function StatsDrawer({
   const [nameInput, setNameInput] = useState(
     displayName || sessionUser?.name || "",
   );
+  const [lbScope, setLbScope] = useState<"daily" | "all-time">("daily");
+  const [lbDateStr, setLbDateStr] = useState(activeDateStr || todayDateStr);
+  const [lbTier, setLbTier] = useState<Tier>(currentTier);
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [dailyEntries, setDailyEntries] = useState<DailyLeaderboardEntry[]>([]);
   const [lbConfigured, setLbConfigured] = useState(true);
   const [lbLoading, setLbLoading] = useState(false);
   const [lbSaving, setLbSaving] = useState(false);
@@ -546,15 +573,33 @@ export function StatsDrawer({
     async function load() {
       setLbLoading(true);
       try {
-        const r = await fetch("/api/leaderboard", { cache: "no-store" });
-        const data = (await r.json()) as {
-          configured?: boolean;
-          entries?: LeaderboardEntry[];
-        };
-        if (cancelled) return;
-        setLbConfigured(data.configured !== false);
-        if (Array.isArray(data.entries)) {
-          setEntries(data.entries);
+        if (lbScope === "daily") {
+          const params = new URLSearchParams({
+            scope: "daily",
+            date: lbDateStr,
+            tier: lbTier,
+          });
+          const r = await fetch(`/api/leaderboard?${params.toString()}`, {
+            cache: "no-store",
+          });
+          const data = (await r.json()) as {
+            configured?: boolean;
+            entries?: DailyLeaderboardEntry[];
+          };
+          if (cancelled) return;
+          setLbConfigured(data.configured !== false);
+          setDailyEntries(Array.isArray(data.entries) ? data.entries : []);
+        } else {
+          const r = await fetch("/api/leaderboard", { cache: "no-store" });
+          const data = (await r.json()) as {
+            configured?: boolean;
+            entries?: LeaderboardEntry[];
+          };
+          if (cancelled) return;
+          setLbConfigured(data.configured !== false);
+          if (Array.isArray(data.entries)) {
+            setEntries(data.entries);
+          }
         }
       } catch {
         if (!cancelled) setLbConfigured(false);
@@ -566,7 +611,7 @@ export function StatsDrawer({
     return () => {
       cancelled = true;
     };
-  }, [tab]);
+  }, [tab, lbScope, lbDateStr, lbTier]);
 
   async function handleSaveLeaderboardName(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -578,6 +623,18 @@ export function StatsDrawer({
     onChangeDisplayName(trimmed);
     setLbSaving(true);
     setLbStatus(null);
+
+    // Include up to 40 recent daily/archive solves so the player's fastest daily times post immediately
+    const dailySolvesPayload = solves
+      .filter((s) => (s.mode === "daily" || s.mode === "archive") && Boolean(s.dateStr))
+      .slice(0, 40)
+      .map((s) => ({
+        dateStr: s.dateStr as string,
+        tier: s.tier,
+        solveSeconds: s.solveSeconds,
+        hintsUsed: s.hintsUsed,
+        solvedAt: s.solvedAt,
+      }));
 
     try {
       const res = await fetch("/api/leaderboard", {
@@ -593,11 +650,15 @@ export function StatsDrawer({
           bestStandardSec: meta.byTier.standard.bestSeconds,
           bestChallengeSec: meta.byTier.challenge.bestSeconds,
           bestGeniusSec: meta.byTier.genius.bestSeconds,
+          dailySolves: dailySolvesPayload,
+          dailyDateStr: lbDateStr,
+          dailyTier: lbTier,
         }),
       });
       const data = (await res.json()) as {
         configured?: boolean;
         entries?: LeaderboardEntry[];
+        dailyEntries?: DailyLeaderboardEntry[];
         error?: string;
       };
       if (data.configured === false) {
@@ -605,6 +666,9 @@ export function StatsDrawer({
         setLbStatus("Name saved locally.");
       } else if (res.ok && Array.isArray(data.entries)) {
         setEntries(data.entries);
+        if (Array.isArray(data.dailyEntries)) {
+          setDailyEntries(data.dailyEntries);
+        }
         setLbStatus(
           meta.totalSolved > 0
             ? "Score updated on leaderboard!"
@@ -648,7 +712,9 @@ export function StatsDrawer({
                   ? "Cumulative mastery — missed days never reset progress"
                   : tab === "phrasebook"
                     ? `${unlockedSet.size} of ${allPhrases.length} idioms unlocked`
-                    : "Ranked by puzzles solved · Sign-in optional"}
+                    : lbScope === "daily"
+                      ? `Fastest times for ${lbDateStr} · Sign-in optional`
+                      : "Ranked by puzzles solved · Sign-in optional"}
               </p>
             </div>
           </div>
@@ -978,6 +1044,91 @@ export function StatsDrawer({
               )}
             </form>
 
+            {/* Leaderboard Scope Switcher: Daily Fastest | All-Time */}
+            <div
+              role="tablist"
+              aria-label="Leaderboard type"
+              className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={lbScope === "daily"}
+                onClick={() => setLbScope("daily")}
+                className={`flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
+                  lbScope === "daily"
+                    ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                    : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                <Timer className="h-3.5 w-3.5" />
+                <span>Daily Fastest</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={lbScope === "all-time"}
+                onClick={() => setLbScope("all-time")}
+                className={`flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
+                  lbScope === "all-time"
+                    ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                    : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                <Crown className="h-3.5 w-3.5" />
+                <span>All-Time</span>
+              </button>
+            </div>
+
+            {/* Daily Puzzle Date + Tier Picker */}
+            {lbScope === "daily" && (
+              <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLbDateStr((d) => shiftDateStr(d, -1))}
+                    aria-label="Previous day leaderboard"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <div className="text-center">
+                    <div className="font-mono text-xs font-bold text-[var(--foreground)]">
+                      {lbDateStr === todayDateStr
+                        ? `Today · ${lbDateStr}`
+                        : lbDateStr}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLbDateStr((d) => shiftDateStr(d, 1))}
+                    disabled={lbDateStr >= todayDateStr}
+                    aria-label="Next day leaderboard"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-95 disabled:opacity-35"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-4 gap-1">
+                  {TIER_ORDER.map((tier) => (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => setLbTier(tier)}
+                      className={`min-h-[34px] rounded-xl border px-1.5 text-[11px] font-bold transition active:scale-95 ${
+                        lbTier === tier
+                          ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
+                          : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                      }`}
+                    >
+                      {TIER_CONFIG[tier].shortLabel}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Leaderboard List */}
             {lbLoading ? (
               <p className="py-6 text-center text-xs text-[var(--muted)]">
@@ -993,6 +1144,63 @@ export function StatsDrawer({
                   </div>
                 )}
               </div>
+            ) : lbScope === "daily" ? (
+              dailyEntries.length === 0 ? (
+                <p className="rounded-2xl border border-[var(--border)] bg-[var(--background)] py-6 text-center text-xs text-[var(--muted)]">
+                  No times posted for {TIER_CONFIG[lbTier].label} ({TIER_CONFIG[lbTier].shortLabel}) on {lbDateStr} yet. Solve it and save your name to claim #1!
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {dailyEntries.map((entry, idx) => {
+                    const isMe = entry.id === myEntryId;
+                    const rank = idx + 1;
+                    return (
+                      <div
+                        key={`${entry.id}-${entry.dateStr}-${entry.tier}`}
+                        className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition ${
+                          isMe
+                            ? "border-[var(--primary)] bg-[var(--primary-soft)]/50 font-bold"
+                            : "border-[var(--border)] bg-[var(--background)]"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-extrabold ${
+                              rank === 1
+                                ? "bg-[var(--end-bg)] text-[var(--end-ink)]"
+                                : rank === 2
+                                  ? "bg-[var(--primary)] text-[var(--primary-ink)]"
+                                  : rank === 3
+                                    ? "bg-[var(--start-bg)] text-[var(--start-ink)]"
+                                    : "bg-[var(--surface-muted)] text-[var(--muted)]"
+                            }`}
+                          >
+                            {rank}
+                          </span>
+                          <span className="truncate font-semibold text-[var(--foreground)]">
+                            {entry.displayName}
+                            {isMe && (
+                              <span className="ml-1 text-[10px] font-bold text-[var(--primary)]">
+                                (You)
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2.5 font-mono text-[11px]">
+                          <span className="font-extrabold text-[var(--foreground)]">
+                            {formatDuration(entry.solveSeconds)}
+                          </span>
+                          <span className="text-[10px] text-[var(--muted)]">
+                            {entry.hintsUsed === 0
+                              ? "✦ 0 hints"
+                              : `${entry.hintsUsed}h`}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )
             ) : entries.length === 0 ? (
               <p className="rounded-2xl border border-[var(--border)] bg-[var(--background)] py-6 text-center text-xs text-[var(--muted)]">
                 No scores posted yet. Solve a puzzle and save your name to claim #1!

@@ -25,6 +25,16 @@ export interface LeaderboardEntry {
   updatedAt: string;
 }
 
+export interface DailyLeaderboardEntry {
+  id: string;
+  displayName: string;
+  dateStr: string;
+  tier: Tier;
+  solveSeconds: number;
+  hintsUsed: number;
+  solvedAt: string;
+}
+
 let schemaReady = false;
 
 export async function ensureLetterlineSchema(): Promise<boolean> {
@@ -80,6 +90,25 @@ export async function ensureLetterlineSchema(): Promise<boolean> {
   await sql`
     CREATE INDEX IF NOT EXISTS idx_letterline_leaderboard_rank
     ON letterline_leaderboard (total_solved DESC, flawless_solved DESC, updated_at ASC)
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS letterline_daily_leaderboard (
+      date_str TEXT NOT NULL,
+      tier TEXT NOT NULL,
+      entry_id TEXT NOT NULL,
+      display_name TEXT NOT NULL,
+      user_id TEXT,
+      solve_seconds INTEGER NOT NULL,
+      hints_used INTEGER NOT NULL DEFAULT 0,
+      solved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (date_str, tier, entry_id)
+    )
+  `;
+
+  await sql`
+    CREATE INDEX IF NOT EXISTS idx_letterline_daily_lb_rank
+    ON letterline_daily_leaderboard (date_str, tier, solve_seconds ASC, hints_used ASC, solved_at ASC)
   `;
 
   schemaReady = true;
@@ -211,7 +240,110 @@ export async function upsertLeaderboardEntry(entry: {
       updated_at = NOW()
   `;
 
+  await sql`
+    UPDATE letterline_daily_leaderboard
+    SET display_name = ${entry.displayName}
+    WHERE entry_id = ${entry.id}
+  `;
+
   return getLeaderboard(25);
+}
+
+export async function getDailyLeaderboard(
+  dateStr: string,
+  tier: Tier,
+  limit = 25,
+): Promise<DailyLeaderboardEntry[]> {
+  const sql = getSql();
+  if (!sql) return [];
+  await ensureLetterlineSchema();
+
+  const rows = await sql`
+    SELECT
+      entry_id,
+      display_name,
+      date_str,
+      tier,
+      solve_seconds,
+      hints_used,
+      solved_at
+    FROM letterline_daily_leaderboard
+    WHERE date_str = ${dateStr} AND tier = ${tier} AND solve_seconds >= 0
+    ORDER BY solve_seconds ASC, hints_used ASC, solved_at ASC
+    LIMIT ${Math.max(1, Math.min(50, limit))}
+  `;
+
+  return rows.map((row) => ({
+    id: String(row.entry_id),
+    displayName: String(row.display_name),
+    dateStr: String(row.date_str),
+    tier:
+      row.tier === "warmup" ||
+      row.tier === "standard" ||
+      row.tier === "challenge" ||
+      row.tier === "genius"
+        ? row.tier
+        : tier,
+    solveSeconds: Number(row.solve_seconds) || 0,
+    hintsUsed: Number(row.hints_used) || 0,
+    solvedAt:
+      row.solved_at instanceof Date
+        ? row.solved_at.toISOString()
+        : String(row.solved_at),
+  }));
+}
+
+export async function upsertDailyLeaderboardEntries(
+  entries: Array<{
+    id: string;
+    displayName: string;
+    userId?: string | null;
+    dateStr: string;
+    tier: Tier;
+    solveSeconds: number;
+    hintsUsed: number;
+    solvedAt?: string;
+  }>,
+): Promise<void> {
+  const sql = getSql();
+  if (!sql || entries.length === 0) return;
+  await ensureLetterlineSchema();
+
+  for (const e of entries.slice(0, 40)) {
+    await sql`
+      INSERT INTO letterline_daily_leaderboard (
+        date_str,
+        tier,
+        entry_id,
+        display_name,
+        user_id,
+        solve_seconds,
+        hints_used,
+        solved_at
+      )
+      VALUES (
+        ${e.dateStr},
+        ${e.tier},
+        ${e.id},
+        ${e.displayName},
+        ${e.userId ?? null},
+        ${Math.max(0, Math.min(86400, Math.round(e.solveSeconds)))},
+        ${Math.max(0, Math.min(999, Math.round(e.hintsUsed)))},
+        ${e.solvedAt || new Date().toISOString()}
+      )
+      ON CONFLICT (date_str, tier, entry_id)
+      DO UPDATE SET
+        display_name = EXCLUDED.display_name,
+        user_id = COALESCE(EXCLUDED.user_id, letterline_daily_leaderboard.user_id),
+        solve_seconds = LEAST(letterline_daily_leaderboard.solve_seconds, EXCLUDED.solve_seconds),
+        hints_used = CASE
+          WHEN EXCLUDED.solve_seconds < letterline_daily_leaderboard.solve_seconds THEN EXCLUDED.hints_used
+          WHEN EXCLUDED.solve_seconds = letterline_daily_leaderboard.solve_seconds
+            THEN LEAST(letterline_daily_leaderboard.hints_used, EXCLUDED.hints_used)
+          ELSE letterline_daily_leaderboard.hints_used
+        END
+    `;
+  }
 }
 
 export async function getUserSolves(userId: string): Promise<SolveRecord[]> {
