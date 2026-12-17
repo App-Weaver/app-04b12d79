@@ -18,6 +18,7 @@ import {
   Copy,
   Crown,
   Download,
+  Gift,
   Lock,
   Play,
   Repeat,
@@ -38,6 +39,7 @@ import {
   type Tier,
 } from "@/engine/types";
 import { getAllPhrases } from "@/engine/generator";
+import { getHolidayPuzzleId, HOLIDAY_PHRASES } from "@/engine/holiday";
 import type {
   DailyLeaderboardEntry,
   LeaderboardEntry,
@@ -79,10 +81,18 @@ interface VictorySheetProps {
   newlyUnlockedStamps: Milestone[];
   isNewPhraseDiscovery: boolean;
   phraseProgress: PhraseCollectionProgress;
+  holidayProgress?: {
+    solvedCount: number;
+    totalCount: number;
+    daysRemaining: number;
+    nextUnsolvedIndex: number | null;
+  };
   nextTier: Tier | null;
   onClose: () => void;
   onPlayNextTier: (tier: Tier) => void;
   onPlayUnlimited: () => void;
+  onPlayHolidayIndex?: (index: number) => void;
+  onOpenHolidayDrawer?: () => void;
 }
 
 export function VictorySheet({
@@ -93,10 +103,13 @@ export function VictorySheet({
   newlyUnlockedStamps,
   isNewPhraseDiscovery,
   phraseProgress,
+  holidayProgress,
   nextTier,
   onClose,
   onPlayNextTier,
   onPlayUnlimited,
+  onPlayHolidayIndex,
+  onOpenHolidayDrawer,
 }: VictorySheetProps) {
   const [copied, setCopied] = useState(false);
 
@@ -192,7 +205,35 @@ export function VictorySheet({
           </div>
         </div>
 
-        {/* Phrase Discovery & Collection Progress */}
+        {/* Phrase Discovery & Collection Progress (or Holiday Event Progress) */}
+        {puzzle.mode === "holiday" && holidayProgress ? (
+          <div className="animate-notice-in mb-4 rounded-2xl border border-[var(--primary)]/40 bg-gradient-to-br from-[var(--start-soft)]/70 via-[var(--surface)] to-[var(--primary-soft)]/70 p-3">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--foreground)]">
+                <Gift className="h-4 w-4 text-[var(--primary)]" />
+                {holidayProgress.solvedCount >= holidayProgress.totalCount
+                  ? "Holiday Event Complete!"
+                  : "Holiday Event Progress"}
+              </span>
+              <span className="font-mono text-xs font-extrabold text-[var(--start-bg)]">
+                {holidayProgress.solvedCount}/{holidayProgress.totalCount}
+              </span>
+            </div>
+            <p className="text-[11px] leading-snug text-[var(--muted)]">
+              {holidayProgress.solvedCount >= holidayProgress.totalCount
+                ? "You completed every holiday phrase before Dec 31!"
+                : `${holidayProgress.totalCount - holidayProgress.solvedCount} phrase${holidayProgress.totalCount - holidayProgress.solvedCount === 1 ? "" : "s"} left · ${holidayProgress.daysRemaining} day${holidayProgress.daysRemaining === 1 ? "" : "s"} remaining`}
+            </p>
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[var(--start-bg)] to-[var(--primary)] transition-all duration-300 motion-reduce:transition-none"
+                style={{
+                  width: `${Math.min(100, Math.round((holidayProgress.solvedCount / Math.max(1, holidayProgress.totalCount)) * 100))}%`,
+                }}
+              />
+            </div>
+          </div>
+        ) : (
         <div
           className={`mb-4 rounded-2xl border p-3 transition-colors ${
             isNewPhraseDiscovery
@@ -257,6 +298,7 @@ export function VictorySheet({
             </div>
           </div>
         </div>
+        )}
 
         {/* Newly Earned Stationery Stamp Celebration */}
         {newlyUnlockedStamps.length > 0 && (
@@ -359,7 +401,33 @@ export function VictorySheet({
 
         {/* Primary 1-Tap Actions */}
         <div className="flex flex-col gap-2">
-          {nextTier && puzzle.mode !== "unlimited" ? (
+          {puzzle.mode === "holiday" && holidayProgress ? (
+            <>
+              {holidayProgress.nextUnsolvedIndex !== null && onPlayHolidayIndex ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onPlayHolidayIndex(holidayProgress.nextUnsolvedIndex!)
+                  }
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+                >
+                  <Gift className="h-4 w-4" />
+                  Next Holiday Phrase (#{holidayProgress.nextUnsolvedIndex + 1})
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              ) : null}
+              {onOpenHolidayDrawer && (
+                <button
+                  type="button"
+                  onClick={onOpenHolidayDrawer}
+                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--start-bg)]/50 bg-[var(--start-soft)] px-4 py-2.5 text-sm font-bold text-[var(--start-bg)] transition hover:opacity-90 active:scale-[0.98]"
+                >
+                  <Gift className="h-4 w-4" />
+                  View All {holidayProgress.totalCount} Holiday Phrases
+                </button>
+              )}
+            </>
+          ) : nextTier && puzzle.mode !== "unlimited" ? (
             <>
               <button
                 type="button"
@@ -1742,6 +1810,160 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
         >
           Back to Board
         </button>
+      </div>
+    </div>
+  );
+}
+
+interface HolidayEventDrawerProps {
+  year: number;
+  daysRemaining: number;
+  solves: SolveRecord[];
+  activeHolidayIndex: number | null;
+  onSelectIndex: (index: number) => void;
+  onClose: () => void;
+}
+
+export function HolidayEventDrawer({
+  year,
+  daysRemaining,
+  solves,
+  activeHolidayIndex,
+  onSelectIndex,
+  onClose,
+}: HolidayEventDrawerProps) {
+  const solvedIds = useMemo(() => {
+    const s = new Set<string>();
+    for (const rec of solves) {
+      if (rec.mode === "holiday") s.add(rec.puzzleId);
+    }
+    return s;
+  }, [solves]);
+
+  const totalCount = HOLIDAY_PHRASES.length;
+  const solvedCount = HOLIDAY_PHRASES.filter((entry) =>
+    solvedIds.has(getHolidayPuzzleId(year, entry.index)),
+  ).length;
+  const pct = Math.min(100, Math.round((solvedCount / totalCount) * 100));
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Holiday Event"
+      onClick={onClose}
+    >
+      <div
+        data-holiday="true"
+        className="animate-sheet-up flex max-h-[88dvh] w-full max-w-md flex-col rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[var(--primary)] uppercase">
+              <Gift className="h-3 w-3" />
+              Limited Event · Dec 1 – Dec 31
+            </span>
+            <h2 className="mt-1 text-lg font-extrabold tracking-tight text-[var(--foreground)]">
+              Holiday Collection {year}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Holiday Event"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--surface-muted)]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Event Progress Card */}
+        <div className="mb-4 rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[var(--start-soft)]/70 via-[var(--background)] to-[var(--primary-soft)]/60 p-3">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-extrabold text-[var(--foreground)]">
+              {solvedCount >= totalCount
+                ? "All Holiday Phrases Complete!"
+                : "Complete all phrases before Dec 31"}
+            </span>
+            <span className="font-mono font-extrabold text-[var(--start-bg)]">
+              {solvedCount}/{totalCount}
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+            {daysRemaining} day{daysRemaining === 1 ? "" : "s"} left in this year’s event
+          </p>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[var(--start-bg)] to-[var(--primary)] transition-all duration-300 motion-reduce:transition-none"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Grouped Holiday Puzzles by Tier */}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-0.5">
+          {TIER_ORDER.map((tier) => {
+            const entries = HOLIDAY_PHRASES.filter((p) => p.tier === tier);
+            const tierSolved = entries.filter((p) =>
+              solvedIds.has(getHolidayPuzzleId(year, p.index)),
+            ).length;
+            return (
+              <div key={tier}>
+                <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">
+                  <span>
+                    {TIER_CONFIG[tier].label} ({TIER_CONFIG[tier].shortLabel})
+                  </span>
+                  <span className="font-mono text-[var(--foreground)]">
+                    {tierSolved}/{entries.length}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {entries.map((entry) => {
+                    const isSolved = solvedIds.has(
+                      getHolidayPuzzleId(year, entry.index),
+                    );
+                    const isActive = activeHolidayIndex === entry.index;
+                    return (
+                      <button
+                        key={entry.index}
+                        type="button"
+                        onClick={() => {
+                          onSelectIndex(entry.index);
+                          onClose();
+                        }}
+                        className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition active:scale-[0.98] ${
+                          isActive
+                            ? "border-[var(--primary)] bg-[var(--primary-soft)]/70"
+                            : isSolved
+                              ? "border-[var(--start-bg)]/45 bg-[var(--start-soft)]/50 hover:bg-[var(--start-soft)]/80"
+                              : "border-[var(--border)] bg-[var(--background)] hover:bg-[var(--surface-muted)]"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-mono text-[10px] font-bold text-[var(--muted)]">
+                            #{entry.index + 1}
+                          </div>
+                          <div className="truncate text-xs font-bold text-[var(--foreground)]">
+                            {isSolved ? entry.phrase : "Holiday Phrase"}
+                          </div>
+                        </div>
+                        {isSolved ? (
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--start-bg)] text-[var(--start-ink)]">
+                            <Check className="h-3 w-3" />
+                          </span>
+                        ) : (
+                          <Play className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

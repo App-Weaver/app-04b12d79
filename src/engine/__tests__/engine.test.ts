@@ -238,4 +238,57 @@ describe("Meta stats & Stationery Stamps", () => {
     expect(after.categoryUnlocked).toBe(1);
     expect(after.categoryTotal).toBe(before.categoryTotal);
   });
+
+  it("activates Holiday Event only from Dec 1 to Dec 31 every year", async () => {
+    const {
+      isHolidayEventActive,
+      getHolidayDaysRemaining,
+      getHolidayEventYear,
+      getHolidayPuzzle,
+      getHolidayPuzzleId,
+      HOLIDAY_PHRASES,
+    } = await import("../holiday");
+
+    expect(isHolidayEventActive("2026-11-30")).toBe(false);
+    expect(isHolidayEventActive("2026-12-01")).toBe(true);
+    expect(isHolidayEventActive("2026-12-17")).toBe(true);
+    expect(isHolidayEventActive("2026-12-31")).toBe(true);
+    expect(isHolidayEventActive("2027-01-01")).toBe(false);
+    expect(isHolidayEventActive("2028-12-15")).toBe(true);
+    expect(isHolidayEventActive("invalid")).toBe(false);
+
+    expect(getHolidayDaysRemaining("2026-12-01")).toBe(31);
+    expect(getHolidayDaysRemaining("2026-12-25")).toBe(7);
+    expect(getHolidayDaysRemaining("2026-12-31")).toBe(1);
+    expect(getHolidayDaysRemaining("2026-11-30")).toBe(0);
+    expect(getHolidayEventYear("2027-12-10")).toBe(2027);
+
+    // Every holiday phrase must generate a deterministic, uniquely solvable puzzle
+    expect(HOLIDAY_PHRASES.length).toBe(24);
+    for (const entry of HOLIDAY_PHRASES) {
+      const p1 = getHolidayPuzzle(2026, entry.index);
+      const p2 = getHolidayPuzzle(2026, entry.index);
+      expect(p1.id).toBe(getHolidayPuzzleId(2026, entry.index));
+      expect(p1.mode).toBe("holiday");
+      expect(p1.phrase).toBe(entry.phrase);
+      expect(p1.holidayYear).toBe(2026);
+      expect(p1.holidayIndex).toBe(entry.index);
+      expect(p1.letters).toEqual(p2.letters);
+      expect(p1.solutionPath).toEqual(p2.solutionPath);
+      expect(
+        countSolutions(
+          {
+            size: p1.size,
+            grid: p1.grid,
+            start: p1.start,
+            end: p1.end,
+            rowCounts: p1.rowCounts,
+            colCounts: p1.colCounts,
+            targetLetters: p1.letters,
+          },
+          2,
+        ),
+      ).toBe(1);
+    }
+  });
 });

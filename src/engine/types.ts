@@ -78,11 +78,15 @@ export interface PhraseEntry {
   category: string;
 }
 
+export type PuzzleMode = "daily" | "archive" | "unlimited" | "holiday";
+
 export interface Puzzle {
   id: string;
   seed: string;
-  mode: "daily" | "archive" | "unlimited";
+  mode: PuzzleMode;
   dateStr?: string;
+  holidayIndex?: number;
+  holidayYear?: number;
   tier: Tier;
   size: number;
   phrase: string;

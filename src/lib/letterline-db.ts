@@ -1,9 +1,9 @@
 import { getSql } from "@/lib/db";
-import type { Tier } from "@/engine/types";
+import type { PuzzleMode, Tier } from "@/engine/types";
 
 export interface SolveRecord {
   puzzleId: string;
-  mode: "daily" | "archive" | "unlimited";
+  mode: PuzzleMode;
   dateStr?: string | null;
   tier: Tier;
   phrase?: string | null;
@@ -362,7 +362,10 @@ export async function getUserSolves(userId: string): Promise<SolveRecord[]> {
   return rows.map((row) => ({
     puzzleId: String(row.puzzle_id),
     mode:
-      row.mode === "daily" || row.mode === "archive" || row.mode === "unlimited"
+      row.mode === "daily" ||
+      row.mode === "archive" ||
+      row.mode === "unlimited" ||
+      row.mode === "holiday"
         ? row.mode
         : "daily",
     dateStr: row.date_str ? String(row.date_str) : null,

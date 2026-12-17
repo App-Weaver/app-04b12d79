@@ -500,9 +500,11 @@ export function buildShareCard(
           : "Genius 7×7";
 
   const header =
-    puzzle.mode === "unlimited"
-      ? `Letterline · ${tierLabel} (Practice)`
-      : `Letterline ${puzzle.dateStr ?? ""} · ${tierLabel}`;
+    puzzle.mode === "holiday"
+      ? `Letterline Holiday Event · ${tierLabel}`
+      : puzzle.mode === "unlimited"
+        ? `Letterline · ${tierLabel} (Practice)`
+        : `Letterline ${puzzle.dateStr ?? ""} · ${tierLabel}`;
 
   const gridLines: string[] = [];
   for (let r = 0; r < puzzle.size; r++) {
@@ -510,8 +512,8 @@ export function buildShareCard(
     for (let c = 0; c < puzzle.size; c++) {
       const k = `${r},${c}`;
       if (k === startK) rowStr += "🟩";
-      else if (k === endK) rowStr += "🟧";
-      else if (pathSet.has(k)) rowStr += "🟦";
+      else if (k === endK) rowStr += puzzle.mode === "holiday" ? "🟥" : "🟧";
+      else if (pathSet.has(k)) rowStr += puzzle.mode === "holiday" ? "🎄" : "🟦";
       else rowStr += "⬜";
     }
     gridLines.push(rowStr);

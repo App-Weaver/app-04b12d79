@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Calendar,
+  Gift,
   Infinity as InfinityIcon,
   Keyboard,
   Lightbulb,
@@ -28,8 +29,14 @@ import {
   edgeKey,
   getActiveCellSet,
   getDailyPuzzle,
+  getHolidayDaysRemaining,
+  getHolidayEventYear,
+  getHolidayPuzzle,
+  getHolidayPuzzleId,
   getLocalDateString,
   getUnlimitedPuzzle,
+  HOLIDAY_PHRASES,
+  isHolidayEventActive,
   isPuzzleSolved,
   TIER_CONFIG,
   TIER_ORDER,
@@ -43,6 +50,7 @@ import { LetterlineBoard } from "@/components/letterline-board";
 import { PhraseTray } from "@/components/phrase-tray";
 import {
   ArchiveDrawer,
+  HolidayEventDrawer,
   InstallPromptModal,
   SettingsDrawer,
   StatsDrawer,
@@ -89,7 +97,9 @@ function isPuzzleAlreadyStarted(
   targetPuzzle: Puzzle,
   saved: SavedBoardState | null,
 ): boolean {
-  if (targetPuzzle.mode === "unlimited") return true;
+  if (targetPuzzle.mode === "unlimited" || targetPuzzle.mode === "holiday") {
+    return true;
+  }
   if (!saved) return false;
   return (
     saved.started === true ||
@@ -151,7 +161,14 @@ export function LetterlineApp({
   const [isIos, setIsIos] = useState(false);
 
   const [modal, setModal] = useState<
-    "none" | "victory" | "archive" | "stats" | "settings" | "tutorial" | "install"
+    | "none"
+    | "victory"
+    | "archive"
+    | "holiday"
+    | "stats"
+    | "settings"
+    | "tutorial"
+    | "install"
   >("none");
 
   const hydratedRef = useRef(false);
@@ -377,6 +394,18 @@ export function LetterlineApp({
     installPromptDismissed,
   ]);
 
+  // Apply festive red/green holiday palette whenever a Holiday Event puzzle is active
+  useEffect(() => {
+    if (puzzle.mode === "holiday") {
+      document.documentElement.setAttribute("data-holiday", "true");
+    } else {
+      document.documentElement.removeAttribute("data-holiday");
+    }
+    return () => {
+      document.documentElement.removeAttribute("data-holiday");
+    };
+  }, [puzzle.mode]);
+
   // Solve timer (ticks only while actively playing, started, & not solved)
   useEffect(() => {
     if (solved || !puzzleStarted) return;
@@ -427,7 +456,10 @@ export function LetterlineApp({
   }, []);
 
   const isDailyBlurred =
-    puzzle.mode !== "unlimited" && !puzzleStarted && !solved;
+    puzzle.mode !== "unlimited" &&
+    puzzle.mode !== "holiday" &&
+    !puzzleStarted &&
+    !solved;
 
   const handleStartPuzzle = useCallback(() => {
     setPuzzleStarted(true);
@@ -817,15 +849,70 @@ export function LetterlineApp({
     )[0];
   }, [meta.milestones]);
 
+  const holidayActive = useMemo(
+    () => isHolidayEventActive(todayDateStr),
+    [todayDateStr],
+  );
+  const holidayYear = useMemo(
+    () => getHolidayEventYear(todayDateStr),
+    [todayDateStr],
+  );
+  const holidayDaysRemaining = useMemo(
+    () => getHolidayDaysRemaining(todayDateStr),
+    [todayDateStr],
+  );
+  const holidayProgress = useMemo(() => {
+    const solvedIds = new Set<string>();
+    for (const rec of solves) {
+      if (rec.mode === "holiday") solvedIds.add(rec.puzzleId);
+    }
+    let solvedCount = 0;
+    let nextUnsolvedIndex: number | null = null;
+    for (const entry of HOLIDAY_PHRASES) {
+      if (solvedIds.has(getHolidayPuzzleId(holidayYear, entry.index))) {
+        solvedCount++;
+      } else if (nextUnsolvedIndex === null) {
+        nextUnsolvedIndex = entry.index;
+      }
+    }
+    return {
+      solvedCount,
+      totalCount: HOLIDAY_PHRASES.length,
+      daysRemaining: holidayDaysRemaining,
+      nextUnsolvedIndex,
+    };
+  }, [solves, holidayYear, holidayDaysRemaining]);
+
+  const openHolidayMode = useCallback(() => {
+    if (puzzle.mode === "holiday") {
+      setModal("holiday");
+      return;
+    }
+    const targetIdx = holidayProgress.nextUnsolvedIndex ?? 0;
+    loadPuzzle(getHolidayPuzzle(holidayYear, targetIdx));
+  }, [puzzle.mode, holidayProgress.nextUnsolvedIndex, holidayYear, loadPuzzle]);
+
   const selectTier = useCallback(
     (tier: Tier) => {
       if (puzzle.mode === "unlimited") {
         loadPuzzle(getUnlimitedPuzzle(tier));
+      } else if (puzzle.mode === "holiday") {
+        const solvedIds = new Set(
+          solves.filter((s) => s.mode === "holiday").map((s) => s.puzzleId),
+        );
+        const tierEntries = HOLIDAY_PHRASES.filter((p) => p.tier === tier);
+        const target =
+          tierEntries.find(
+            (p) => !solvedIds.has(getHolidayPuzzleId(holidayYear, p.index)),
+          ) ?? tierEntries[0];
+        if (target) {
+          loadPuzzle(getHolidayPuzzle(holidayYear, target.index));
+        }
       } else {
         loadPuzzle(getDailyPuzzle(activeDateStr, tier, puzzle.mode));
       }
     },
-    [puzzle.mode, activeDateStr, loadPuzzle],
+    [puzzle.mode, activeDateStr, loadPuzzle, solves, holidayYear],
   );
 
   // Keep desktop keyboard shortcut handlers fresh without re-binding listener
@@ -949,11 +1036,13 @@ export function LetterlineApp({
               Letterline
             </h1>
             <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)] lg:text-xs">
-              {puzzle.mode === "unlimited"
-                ? "Unlimited Practice"
-                : puzzle.dateStr === todayDateStr
-                  ? `Daily · ${puzzle.dateStr}`
-                  : `Archive · ${puzzle.dateStr}`}{" "}
+              {puzzle.mode === "holiday"
+                ? `Holiday Event · #${(puzzle.holidayIndex ?? 0) + 1}/${HOLIDAY_PHRASES.length}`
+                : puzzle.mode === "unlimited"
+                  ? "Unlimited Practice"
+                  : puzzle.dateStr === todayDateStr
+                    ? `Daily · ${puzzle.dateStr}`
+                    : `Archive · ${puzzle.dateStr}`}{" "}
               · {formatDuration(elapsedSeconds)}
             </p>
           </div>
@@ -964,7 +1053,9 @@ export function LetterlineApp({
           <div
             role="tablist"
             aria-label="Game mode"
-            className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1"
+            className={`grid gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1 ${
+              holidayActive ? "grid-cols-4" : "grid-cols-3"
+            }`}
           >
             <button
               type="button"
@@ -1010,6 +1101,25 @@ export function LetterlineApp({
               <Calendar className="h-3.5 w-3.5" />
               <span>Archive</span>
             </button>
+            {holidayActive && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={puzzle.mode === "holiday"}
+                onClick={openHolidayMode}
+                className={`flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition active:scale-[0.98] ${
+                  puzzle.mode === "holiday"
+                    ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                    : "text-[#b91c1c] hover:bg-[#fee2e2]/60 dark:text-[#f87171] dark:hover:bg-[#3d1818]/60"
+                }`}
+              >
+                <Gift className="h-3.5 w-3.5" />
+                <span>Holiday</span>
+                <span className="font-mono text-[10px] opacity-85">
+                  {holidayProgress.solvedCount}/{holidayProgress.totalCount}
+                </span>
+              </button>
+            )}
           </div>
 
           {puzzle.mode === "unlimited" && (
@@ -1063,12 +1173,14 @@ export function LetterlineApp({
         </div>
       </header>
 
-      {/* Mobile Mode Switcher: Daily / Practice / Archive */}
+      {/* Mobile Mode Switcher: Daily / Practice / Archive (+ Holiday in Dec) */}
       <div className="mt-2.5 flex items-center gap-1.5 lg:hidden">
         <div
           role="tablist"
           aria-label="Game mode"
-          className="grid flex-1 grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1"
+          className={`grid flex-1 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/80 p-1 ${
+            holidayActive ? "grid-cols-4" : "grid-cols-3"
+          }`}
         >
           <button
             type="button"
@@ -1077,13 +1189,13 @@ export function LetterlineApp({
             onClick={() =>
               loadPuzzle(getDailyPuzzle(todayDateStr, puzzle.tier, "daily"))
             }
-            className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98] ${
+            className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-bold transition active:scale-[0.98] ${
               puzzle.mode === "daily"
                 ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
             }`}
           >
-            <Sun className="h-3.5 w-3.5" />
+            <Sun className="h-3.5 w-3.5 shrink-0" />
             <span>Daily</span>
           </button>
           <button
@@ -1091,13 +1203,13 @@ export function LetterlineApp({
             role="tab"
             aria-selected={puzzle.mode === "unlimited"}
             onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
-            className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98] ${
+            className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-bold transition active:scale-[0.98] ${
               puzzle.mode === "unlimited"
                 ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
             }`}
           >
-            <InfinityIcon className="h-3.5 w-3.5" />
+            <InfinityIcon className="h-3.5 w-3.5 shrink-0" />
             <span>Practice</span>
           </button>
           <button
@@ -1105,15 +1217,31 @@ export function LetterlineApp({
             role="tab"
             aria-selected={puzzle.mode === "archive"}
             onClick={() => setModal("archive")}
-            className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98] ${
+            className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-bold transition active:scale-[0.98] ${
               puzzle.mode === "archive"
                 ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
             }`}
           >
-            <Calendar className="h-3.5 w-3.5" />
+            <Calendar className="h-3.5 w-3.5 shrink-0" />
             <span>Archive</span>
           </button>
+          {holidayActive && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={puzzle.mode === "holiday"}
+              onClick={openHolidayMode}
+              className={`flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-bold transition active:scale-[0.98] ${
+                puzzle.mode === "holiday"
+                  ? "bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
+                  : "text-[#b91c1c] hover:bg-[#fee2e2]/60 dark:text-[#f87171] dark:hover:bg-[#3d1818]/60"
+              }`}
+            >
+              <Gift className="h-3.5 w-3.5 shrink-0" />
+              <span>Holiday</span>
+            </button>
+          )}
         </div>
 
         {puzzle.mode === "unlimited" && (
@@ -1138,20 +1266,22 @@ export function LetterlineApp({
         {TIER_ORDER.map((tier) => {
           const isCurrent = puzzle.tier === tier;
           const isDoneToday =
-            puzzle.mode !== "unlimited" &&
-            solves.some((s) => s.dateStr === activeDateStr && s.tier === tier);
+            puzzle.mode === "holiday"
+              ? HOLIDAY_PHRASES.filter((p) => p.tier === tier).every((p) =>
+                  solves.some(
+                    (s) =>
+                      s.mode === "holiday" &&
+                      s.puzzleId === getHolidayPuzzleId(holidayYear, p.index),
+                  ),
+                )
+              : puzzle.mode !== "unlimited" &&
+                solves.some((s) => s.dateStr === activeDateStr && s.tier === tier);
 
           return (
             <button
               key={tier}
               type="button"
-              onClick={() => {
-                if (puzzle.mode === "unlimited") {
-                  loadPuzzle(getUnlimitedPuzzle(tier));
-                } else {
-                  loadPuzzle(getDailyPuzzle(activeDateStr, tier, puzzle.mode));
-                }
-              }}
+              onClick={() => selectTier(tier)}
               className={`flex min-h-[40px] flex-col items-center justify-center rounded-xl px-1 py-1 text-[11px] leading-tight font-bold transition active:scale-[0.98] sm:flex-row sm:gap-1 sm:text-xs ${
                 isCurrent
                   ? "bg-[var(--surface)] text-[var(--foreground)] shadow-xs"
@@ -1177,8 +1307,42 @@ export function LetterlineApp({
 
       {/* Main Workspace: Single-column on Mobile, Two-Column Editorial Desk on Desktop */}
       <div className="my-2.5 flex flex-1 flex-col lg:my-0 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-8 lg:pt-6">
-        {/* Left Stage: Phrase Tray + Mobile Notices + Puzzle Board */}
+        {/* Left Stage: Holiday Event Banner + Phrase Tray + Mobile Notices + Puzzle Board */}
         <main className="flex flex-1 flex-col items-center justify-center gap-2.5 lg:gap-4">
+          {puzzle.mode === "holiday" && (
+            <div className="animate-notice-in flex w-full items-center justify-between gap-2.5 rounded-2xl border border-[var(--primary)]/35 bg-gradient-to-r from-[var(--start-soft)]/80 via-[var(--surface)] to-[var(--primary-soft)]/80 px-3.5 py-2 shadow-xs lg:max-w-[540px]">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--foreground)]">
+                  <Gift className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
+                  <span className="truncate">
+                    Holiday Event · {holidayProgress.solvedCount}/
+                    {holidayProgress.totalCount} Phrases
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center gap-2">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[var(--start-bg)] to-[var(--primary)] transition-all duration-300 motion-reduce:transition-none"
+                      style={{
+                        width: `${Math.min(100, Math.round((holidayProgress.solvedCount / holidayProgress.totalCount) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="shrink-0 font-mono text-[10px] font-bold text-[var(--muted)]">
+                    {holidayDaysRemaining}d left
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModal("holiday")}
+                className="shrink-0 rounded-xl border border-[var(--primary)]/40 bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--primary)] transition hover:bg-[var(--primary-soft)] active:scale-95"
+              >
+                All {holidayProgress.totalCount}
+              </button>
+            </div>
+          )}
+
           <div className="w-full lg:max-w-[540px]">
             <PhraseTray
               tray={tray}
@@ -1330,10 +1494,18 @@ export function LetterlineApp({
               {TIER_ORDER.map((tier, idx) => {
                 const isCurrent = puzzle.tier === tier;
                 const isDoneToday =
-                  puzzle.mode !== "unlimited" &&
-                  solves.some(
-                    (s) => s.dateStr === activeDateStr && s.tier === tier,
-                  );
+                  puzzle.mode === "holiday"
+                    ? HOLIDAY_PHRASES.filter((p) => p.tier === tier).every((p) =>
+                        solves.some(
+                          (s) =>
+                            s.mode === "holiday" &&
+                            s.puzzleId === getHolidayPuzzleId(holidayYear, p.index),
+                        ),
+                      )
+                    : puzzle.mode !== "unlimited" &&
+                      solves.some(
+                        (s) => s.dateStr === activeDateStr && s.tier === tier,
+                      );
                 const best = meta.byTier[tier].bestSeconds;
 
                 return (
@@ -1388,30 +1560,62 @@ export function LetterlineApp({
 
             {solved ? (
               <div className="flex flex-col gap-2">
-                {nextTier && puzzle.mode !== "unlimited" && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      loadPuzzle(
-                        getDailyPuzzle(
-                          activeDateStr,
-                          nextTier,
-                          puzzle.mode === "archive" ? "archive" : "daily",
-                        ),
-                      )
-                    }
-                    className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-xs transition hover:opacity-95 active:scale-[0.98]"
-                  >
-                    Harder Daily ({TIER_CONFIG[nextTier].shortLabel})
-                  </button>
+                {puzzle.mode === "holiday" ? (
+                  <>
+                    {holidayProgress.nextUnsolvedIndex !== null && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          loadPuzzle(
+                            getHolidayPuzzle(
+                              holidayYear,
+                              holidayProgress.nextUnsolvedIndex!,
+                            ),
+                          )
+                        }
+                        className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-xs transition hover:opacity-95 active:scale-[0.98]"
+                      >
+                        Next Holiday Phrase (#
+                        {holidayProgress.nextUnsolvedIndex + 1})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setModal("holiday")}
+                      className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--start-bg)]/50 bg-[var(--start-soft)] px-3 text-xs font-bold text-[var(--start-bg)] transition hover:opacity-90 active:scale-[0.98]"
+                    >
+                      All {holidayProgress.totalCount} Holiday Phrases (
+                      {holidayProgress.solvedCount}/{holidayProgress.totalCount})
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {nextTier && puzzle.mode !== "unlimited" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          loadPuzzle(
+                            getDailyPuzzle(
+                              activeDateStr,
+                              nextTier,
+                              puzzle.mode === "archive" ? "archive" : "daily",
+                            ),
+                          )
+                        }
+                        className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-xs transition hover:opacity-95 active:scale-[0.98]"
+                      >
+                        Harder Daily ({TIER_CONFIG[nextTier].shortLabel})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
+                      className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--primary)]/50 bg-[var(--primary-soft)] px-3 text-xs font-bold text-[var(--primary)] transition hover:bg-[var(--primary-soft)]/80 active:scale-[0.98]"
+                    >
+                      Practice {TIER_CONFIG[puzzle.tier].label}
+                    </button>
+                  </>
                 )}
-                <button
-                  type="button"
-                  onClick={() => loadPuzzle(getUnlimitedPuzzle(puzzle.tier))}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--primary)]/50 bg-[var(--primary-soft)] px-3 text-xs font-bold text-[var(--primary)] transition hover:bg-[var(--primary-soft)]/80 active:scale-[0.98]"
-                >
-                  Practice {TIER_CONFIG[puzzle.tier].label}
-                </button>
                 <button
                   type="button"
                   onClick={() => setModal("victory")}
@@ -1627,7 +1831,42 @@ export function LetterlineApp({
       <footer className="mt-1 lg:hidden">
         {solved ? (
           <div className="grid grid-cols-2 gap-2">
-            {nextTier && puzzle.mode !== "unlimited" ? (
+            {puzzle.mode === "holiday" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setModal("holiday")}
+                  className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border border-[var(--start-bg)]/50 bg-[var(--start-soft)] px-3 text-xs font-bold text-[var(--start-bg)] transition hover:opacity-90 active:scale-[0.98]"
+                >
+                  All {holidayProgress.totalCount} ({holidayProgress.solvedCount}/
+                  {holidayProgress.totalCount})
+                </button>
+                {holidayProgress.nextUnsolvedIndex !== null ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      loadPuzzle(
+                        getHolidayPuzzle(
+                          holidayYear,
+                          holidayProgress.nextUnsolvedIndex!,
+                        ),
+                      )
+                    }
+                    className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+                  >
+                    Next Holiday (#{holidayProgress.nextUnsolvedIndex + 1})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setModal("victory")}
+                    className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+                  >
+                    View Summary
+                  </button>
+                )}
+              </>
+            ) : nextTier && puzzle.mode !== "unlimited" ? (
               <>
                 <button
                   type="button"
@@ -1734,6 +1973,9 @@ export function LetterlineApp({
           newlyUnlockedStamps={newlyUnlockedStamps}
           isNewPhraseDiscovery={isNewPhraseDiscovery}
           phraseProgress={phraseProgress}
+          holidayProgress={
+            puzzle.mode === "holiday" ? holidayProgress : undefined
+          }
           nextTier={nextTier}
           onClose={() => {
             if (pendingInstallPrompt && !isAppInstalled) {
@@ -1765,6 +2007,25 @@ export function LetterlineApp({
               setModal("install");
             }
           }}
+          onPlayHolidayIndex={(idx) => {
+            loadPuzzle(getHolidayPuzzle(holidayYear, idx));
+          }}
+          onOpenHolidayDrawer={() => setModal("holiday")}
+        />
+      )}
+
+      {modal === "holiday" && holidayActive && (
+        <HolidayEventDrawer
+          year={holidayYear}
+          daysRemaining={holidayDaysRemaining}
+          solves={solves}
+          activeHolidayIndex={
+            puzzle.mode === "holiday" ? (puzzle.holidayIndex ?? null) : null
+          }
+          onSelectIndex={(idx) =>
+            loadPuzzle(getHolidayPuzzle(holidayYear, idx))
+          }
+          onClose={() => setModal("none")}
         />
       )}
 

@@ -2,7 +2,14 @@ import phrasesData from "../data/phrases.json";
 import { edgeKey, ORTHO_DIRS } from "./graph";
 import { createSeededRng, hashString, type SeededRng } from "./prng";
 import { hasUniqueSolution } from "./solver";
-import { TIER_CONFIG, type Coord, type PhraseEntry, type Puzzle, type Tier } from "./types";
+import {
+  TIER_CONFIG,
+  type Coord,
+  type PhraseEntry,
+  type Puzzle,
+  type PuzzleMode,
+  type Tier,
+} from "./types";
 
 const PHRASES = phrasesData as PhraseEntry[];
 
@@ -207,7 +214,7 @@ function buildBoardFromPath(
 export interface GeneratePuzzleOptions {
   seed: string;
   tier: Tier;
-  mode: "daily" | "archive" | "unlimited";
+  mode: PuzzleMode;
   dateStr?: string;
   id?: string;
   phraseEntry?: PhraseEntry;

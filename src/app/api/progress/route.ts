@@ -7,7 +7,7 @@ import {
   type SolveRecord,
 } from "@/lib/letterline-db";
 
-const VALID_MODES = new Set(["daily", "archive", "unlimited"]);
+const VALID_MODES = new Set(["daily", "archive", "unlimited", "holiday"]);
 const VALID_TIERS = new Set(["warmup", "standard", "challenge", "genius"]);
 
 function sanitizeGuestPlayerId(raw: unknown): string {
