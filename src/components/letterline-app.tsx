@@ -394,14 +394,17 @@ export function LetterlineApp({
     installPromptDismissed,
   ]);
 
-  // Apply festive red/green holiday palette whenever a Holiday Event puzzle is active
+  // Apply festive red/green holiday palette & holiday sound effects whenever a Holiday Event puzzle is active
   useEffect(() => {
-    if (puzzle.mode === "holiday") {
+    const isHoliday = puzzle.mode === "holiday";
+    soundEngine.setHolidayMode(isHoliday);
+    if (isHoliday) {
       document.documentElement.setAttribute("data-holiday", "true");
     } else {
       document.documentElement.removeAttribute("data-holiday");
     }
     return () => {
+      soundEngine.setHolidayMode(false);
       document.documentElement.removeAttribute("data-holiday");
     };
   }, [puzzle.mode]);
