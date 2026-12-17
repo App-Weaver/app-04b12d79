@@ -7,6 +7,7 @@ import {
   Infinity as InfinityIcon,
   Keyboard,
   Lightbulb,
+  Play,
   Redo2,
   RefreshCw,
   RotateCcw,
@@ -67,6 +68,7 @@ import {
   saveBoardState,
   savePrefs,
   saveSolves,
+  type SavedBoardState,
   type ThemeMode,
 } from "@/lib/storage";
 
@@ -76,6 +78,21 @@ interface LetterlineAppProps {
 }
 
 const EMPTY_STATE: PlayerState = { edges: [], crossed: [] };
+
+function isPuzzleAlreadyStarted(
+  targetPuzzle: Puzzle,
+  saved: SavedBoardState | null,
+): boolean {
+  if (targetPuzzle.mode === "unlimited") return true;
+  if (!saved) return false;
+  return (
+    saved.started === true ||
+    saved.solved ||
+    saved.elapsedSeconds > 0 ||
+    saved.state.edges.length > 0 ||
+    saved.state.crossed.length > 0
+  );
+}
 
 export function LetterlineApp({
   initialDateStr,
@@ -91,6 +108,7 @@ export function LetterlineApp({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [solved, setSolved] = useState(false);
+  const [puzzleStarted, setPuzzleStarted] = useState(false);
 
   const [activeHint, setActiveHint] = useState<HintResult | null>(null);
   const [aiClue, setAiClue] = useState<{
@@ -239,6 +257,7 @@ export function LetterlineApp({
         setHintsUsed(saved.hintsUsed);
         setSolved(saved.solved);
       }
+      setPuzzleStarted(isPuzzleAlreadyStarted(initialPuzzle, saved));
       hydratedRef.current = true;
 
       // Bidirectional DB sync when online (works for both signed-in and guest players)
@@ -351,26 +370,28 @@ export function LetterlineApp({
     installPromptDismissed,
   ]);
 
-  // Solve timer (ticks only while actively playing & not solved)
+  // Solve timer (ticks only while actively playing, started, & not solved)
   useEffect(() => {
-    if (solved) return;
+    if (solved || !puzzleStarted) return;
     const id = window.setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [solved, puzzle.id]);
+  }, [solved, puzzleStarted, puzzle.id]);
 
   // Auto-save in-progress board state on every move
   useEffect(() => {
     if (!hydratedRef.current) return;
+    if (!puzzleStarted && !solved) return;
     saveBoardState(puzzle.id, {
       state,
       elapsedSeconds,
       hintsUsed,
       solved,
+      started: puzzleStarted,
       updatedAt: Date.now(),
     });
-  }, [puzzle.id, state, elapsedSeconds, hintsUsed, solved]);
+  }, [puzzle.id, state, elapsedSeconds, hintsUsed, solved, puzzleStarted]);
 
   const loadPuzzle = useCallback((nextPuzzle: Puzzle) => {
     setPuzzle(nextPuzzle);
@@ -394,6 +415,15 @@ export function LetterlineApp({
       setHintsUsed(0);
       setSolved(false);
     }
+    setPuzzleStarted(isPuzzleAlreadyStarted(nextPuzzle, saved));
+  }, []);
+
+  const isDailyBlurred =
+    puzzle.mode !== "unlimited" && !puzzleStarted && !solved;
+
+  const handleStartPuzzle = useCallback(() => {
+    setPuzzleStarted(true);
+    soundEngine.playTraceStep(1);
   }, []);
 
   const rimStatuses = useMemo(
@@ -671,7 +701,7 @@ export function LetterlineApp({
   );
 
   const handleUndo = () => {
-    if (history.length === 0 || solved) return;
+    if (history.length === 0 || solved || isDailyBlurred) return;
     const prev = history[history.length - 1];
     setHistory((h) => h.slice(0, -1));
     setFuture((f) => [state, ...f]);
@@ -681,7 +711,7 @@ export function LetterlineApp({
   };
 
   const handleRedo = () => {
-    if (future.length === 0 || solved) return;
+    if (future.length === 0 || solved || isDailyBlurred) return;
     const next = future[0];
     setFuture((f) => f.slice(1));
     setHistory((h) => [...h, state]);
@@ -691,7 +721,7 @@ export function LetterlineApp({
   };
 
   const handleReset = () => {
-    if (state.edges.length === 0 && state.crossed.length === 0) return;
+    if (isDailyBlurred || (state.edges.length === 0 && state.crossed.length === 0)) return;
     setHistory((h) => [...h, state]);
     setFuture([]);
     setState(EMPTY_STATE);
@@ -702,7 +732,7 @@ export function LetterlineApp({
 
   // 2-Step Smart Hint: 1st tap explains why; 2nd tap applies that guaranteed move
   const handleHint = () => {
-    if (solved) return;
+    if (solved || isDailyBlurred) return;
     if (activeHint?.applyAction) {
       const next = applyHintAction(state, activeHint.applyAction);
       setHintsUsed((n) => n + 1);
@@ -721,7 +751,7 @@ export function LetterlineApp({
   };
 
   const handleAiClue = async () => {
-    if (aiClue.loading) return;
+    if (aiClue.loading || isDailyBlurred) return;
     setAiClue({ loading: true });
     try {
       const res = await fetch("/api/ai-clue", {
@@ -798,6 +828,7 @@ export function LetterlineApp({
     modal,
     mode: puzzle.mode,
     solved,
+    isDailyBlurred,
   });
   useEffect(() => {
     shortcutHandlersRef.current = {
@@ -814,6 +845,7 @@ export function LetterlineApp({
       modal,
       mode: puzzle.mode,
       solved,
+      isDailyBlurred,
     };
   });
 
@@ -855,16 +887,16 @@ export function LetterlineApp({
       }
       if (mod || e.altKey) return;
 
-      if (key === "z" && !h.solved) {
+      if (key === "z" && !h.solved && !h.isDailyBlurred) {
         e.preventDefault();
         h.handleUndo();
-      } else if (key === "y" && !h.solved) {
+      } else if (key === "y" && !h.solved && !h.isDailyBlurred) {
         e.preventDefault();
         h.handleRedo();
-      } else if (key === "h" && !h.solved) {
+      } else if (key === "h" && !h.solved && !h.isDailyBlurred) {
         e.preventDefault();
         h.handleHint();
-      } else if (key === "r" && !h.solved) {
+      } else if (key === "r" && !h.solved && !h.isDailyBlurred) {
         e.preventDefault();
         h.handleReset();
       } else if (key === "n" && h.mode === "unlimited") {
@@ -1138,6 +1170,7 @@ export function LetterlineApp({
               wordLengths={puzzle.wordLengths}
               category={puzzle.category}
               solved={solved}
+              blurred={isDailyBlurred}
             />
           </div>
 
@@ -1205,20 +1238,62 @@ export function LetterlineApp({
             </div>
           )}
 
-          <LetterlineBoard
-            key={puzzle.id}
-            puzzle={puzzle}
-            state={state}
-            rimStatuses={rimStatuses}
-            activeHint={activeHint}
-            solved={solved}
-            shakeKey={shakeKey}
-            onAddEdge={handleAddEdge}
-            onRemoveEdge={handleRemoveEdge}
-            onToggleCross={handleToggleCross}
-            onAutoCrossRow={handleAutoCrossRow}
-            onAutoCrossCol={handleAutoCrossCol}
-          />
+          <div className="relative flex w-full items-center justify-center">
+            <div
+              className={`flex w-full justify-center transition-[filter,opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+                isDailyBlurred
+                  ? "pointer-events-none scale-[0.985] opacity-85 blur-[10px] select-none"
+                  : ""
+              }`}
+              aria-hidden={isDailyBlurred || undefined}
+            >
+              <LetterlineBoard
+                key={puzzle.id}
+                puzzle={puzzle}
+                state={state}
+                rimStatuses={rimStatuses}
+                activeHint={activeHint}
+                solved={solved}
+                shakeKey={shakeKey}
+                onAddEdge={handleAddEdge}
+                onRemoveEdge={handleRemoveEdge}
+                onToggleCross={handleToggleCross}
+                onAutoCrossRow={handleAutoCrossRow}
+                onAutoCrossCol={handleAutoCrossCol}
+              />
+            </div>
+
+            {isDailyBlurred && (
+              <div
+                role="region"
+                aria-label="Start daily puzzle"
+                className="animate-sheet-in absolute inset-0 z-10 flex items-center justify-center p-4"
+              >
+                <div className="flex w-full max-w-[270px] flex-col items-center rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)]/92 px-5 py-5 text-center shadow-lg backdrop-blur-sm">
+                  <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--primary)] uppercase">
+                    {puzzle.mode === "archive"
+                      ? `Archive · ${puzzle.dateStr}`
+                      : "Daily Puzzle"}{" "}
+                    · {TIER_CONFIG[puzzle.tier].shortLabel}
+                  </span>
+                  <h2 className="mt-2.5 text-base font-extrabold tracking-tight text-[var(--foreground)]">
+                    Ready for {TIER_CONFIG[puzzle.tier].label}?
+                  </h2>
+                  <p className="mt-1 text-xs leading-snug text-[var(--muted)]">
+                    The timer begins as soon as you reveal the board.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleStartPuzzle}
+                    className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-[var(--primary-ink)] shadow-sm transition hover:opacity-95 active:scale-[0.97]"
+                  >
+                    <Play className="h-4 w-4 fill-current" />
+                    <span>Start Puzzle</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </main>
 
         {/* Right Desktop Control Rail (lg+ only) */}
@@ -1335,7 +1410,8 @@ export function LetterlineApp({
                 <button
                   type="button"
                   onClick={handleHint}
-                  className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-bold transition active:scale-[0.98] ${
+                  disabled={isDailyBlurred}
+                  className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-bold transition active:scale-[0.98] disabled:opacity-40 ${
                     activeHint
                       ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
                       : "border-[var(--primary)]/50 bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary-soft)]/80"
@@ -1397,7 +1473,7 @@ export function LetterlineApp({
                 <button
                   type="button"
                   onClick={() => void handleAiClue()}
-                  disabled={aiClue.loading}
+                  disabled={aiClue.loading || isDailyBlurred}
                   className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/40 px-3 text-xs font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-muted)] active:scale-[0.98] disabled:opacity-60"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
@@ -1607,8 +1683,9 @@ export function LetterlineApp({
             <button
               type="button"
               onClick={handleHint}
+              disabled={isDailyBlurred}
               aria-label={activeHint ? "Apply hint" : "Explain next hint"}
-              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold transition active:scale-95 ${
+              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold transition active:scale-95 disabled:opacity-40 ${
                 activeHint
                   ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-ink)] shadow-xs"
                   : "border-[var(--primary)]/50 bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary-soft)]/80"

@@ -7,6 +7,7 @@ interface PhraseTrayProps {
   wordLengths: number[];
   category: string;
   solved: boolean;
+  blurred?: boolean;
 }
 
 export function PhraseTray({
@@ -14,6 +15,7 @@ export function PhraseTray({
   wordLengths,
   category,
   solved,
+  blurred = false,
 }: PhraseTrayProps) {
   const wordGroups = wordLengths.reduce<
     Array<{
@@ -41,15 +43,26 @@ export function PhraseTray({
     >
       <div className="mb-2 flex items-center justify-between text-[11px] font-medium tracking-wide text-[var(--muted)]">
         <span className="uppercase">
-          {solved ? "Phrase Revealed" : `Hidden Phrase · ${tray.totalSlots} letters`}
+          {solved
+            ? "Phrase Revealed"
+            : blurred
+              ? "Hidden Phrase"
+              : `Hidden Phrase · ${tray.totalSlots} letters`}
         </span>
-        <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+        <span
+          className={`rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)] transition-[filter,opacity] duration-300 motion-reduce:transition-none ${
+            blurred ? "select-none blur-[4px] opacity-60" : ""
+          }`}
+        >
           {category}
         </span>
       </div>
 
       <div
-        className="flex flex-wrap items-end justify-center gap-x-4 gap-y-2 pb-0.5 sm:gap-x-5"
+        className={`flex flex-wrap items-end justify-center gap-x-4 gap-y-2 pb-0.5 transition-[filter,opacity] duration-300 motion-reduce:transition-none sm:gap-x-5 ${
+          blurred ? "pointer-events-none select-none blur-[6px] opacity-65" : ""
+        }`}
+        aria-hidden={blurred || undefined}
         role="status"
         aria-live="polite"
       >

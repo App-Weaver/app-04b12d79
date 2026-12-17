@@ -10,6 +10,7 @@ export interface SavedBoardState {
   elapsedSeconds: number;
   hintsUsed: number;
   solved: boolean;
+  started?: boolean;
   updatedAt: number;
 }
 
