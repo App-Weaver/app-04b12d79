@@ -177,20 +177,12 @@ export function VictorySheet({
         </div>
 
         {/* Crisp Run Stats */}
-        <div className="mb-4 grid grid-cols-3 gap-2">
+        <div className="mb-4 grid grid-cols-2 gap-2">
           <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-center">
             <div className="font-mono text-lg font-extrabold text-[var(--foreground)]">
               {formatDuration(solveSeconds)}
             </div>
             <div className="text-[11px] text-[var(--muted)]">Time</div>
-          </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-center">
-            <div className="font-mono text-lg font-extrabold text-[var(--foreground)]">
-              {hintsUsed === 0 ? "✦ 0" : hintsUsed}
-            </div>
-            <div className="text-[11px] text-[var(--muted)]">
-              {hintsUsed === 0 ? "Flawless" : "Hints"}
-            </div>
           </div>
           <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-center">
             <div className="font-mono text-lg font-extrabold text-[var(--foreground)]">
@@ -870,18 +862,12 @@ export function StatsDrawer({
         {tab === "stats" ? (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
             {/* Summary Metrics */}
-            <div className="mb-4 grid grid-cols-3 gap-2">
+            <div className="mb-4 grid grid-cols-2 gap-2">
               <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
                 <div className="font-mono text-xl font-extrabold">
                   {meta.totalSolved}
                 </div>
                 <div className="text-[11px] text-[var(--muted)]">Solved</div>
-              </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
-                <div className="font-mono text-xl font-extrabold">
-                  {meta.flawlessSolved}
-                </div>
-                <div className="text-[11px] text-[var(--muted)]">No-Hint</div>
               </div>
               <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 text-center">
                 <div className="font-mono text-xl font-extrabold">
