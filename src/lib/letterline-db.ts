@@ -36,83 +36,92 @@ export interface DailyLeaderboardEntry {
 }
 
 let schemaReady = false;
+let schemaPromise: Promise<boolean> | null = null;
 
 export async function ensureLetterlineSchema(): Promise<boolean> {
   const sql = getSql();
   if (!sql) return false;
   if (schemaReady) return true;
+  if (schemaPromise) return schemaPromise;
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS letterline_solves (
-      user_id TEXT NOT NULL,
-      puzzle_id TEXT NOT NULL,
-      mode TEXT NOT NULL,
-      date_str TEXT,
-      tier TEXT NOT NULL,
-      solve_seconds INTEGER NOT NULL,
-      hints_used INTEGER NOT NULL,
-      solved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      PRIMARY KEY (user_id, puzzle_id)
-    )
-  `;
+  schemaPromise = (async () => {
+    await sql`
+      CREATE TABLE IF NOT EXISTS letterline_solves (
+        user_id TEXT NOT NULL,
+        puzzle_id TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        date_str TEXT,
+        tier TEXT NOT NULL,
+        solve_seconds INTEGER NOT NULL,
+        hints_used INTEGER NOT NULL,
+        solved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (user_id, puzzle_id)
+      )
+    `;
 
-  await sql`
-    ALTER TABLE letterline_solves
-    ADD COLUMN IF NOT EXISTS phrase TEXT
-  `;
+    await sql`
+      ALTER TABLE letterline_solves
+      ADD COLUMN IF NOT EXISTS phrase TEXT
+    `;
 
-  await sql`
-    CREATE INDEX IF NOT EXISTS idx_letterline_solves_user_date
-    ON letterline_solves (user_id, date_str)
-  `;
+    await sql`
+      CREATE INDEX IF NOT EXISTS idx_letterline_solves_user_date
+      ON letterline_solves (user_id, date_str)
+    `;
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS letterline_leaderboard (
-      id TEXT PRIMARY KEY,
-      display_name TEXT NOT NULL,
-      user_id TEXT,
-      total_solved INTEGER NOT NULL DEFAULT 0,
-      flawless_solved INTEGER NOT NULL DEFAULT 0,
-      active_days INTEGER NOT NULL DEFAULT 0,
-      best_warmup_sec INTEGER,
-      best_standard_sec INTEGER,
-      best_challenge_sec INTEGER,
-      best_genius_sec INTEGER,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS letterline_leaderboard (
+        id TEXT PRIMARY KEY,
+        display_name TEXT NOT NULL,
+        user_id TEXT,
+        total_solved INTEGER NOT NULL DEFAULT 0,
+        flawless_solved INTEGER NOT NULL DEFAULT 0,
+        active_days INTEGER NOT NULL DEFAULT 0,
+        best_warmup_sec INTEGER,
+        best_standard_sec INTEGER,
+        best_challenge_sec INTEGER,
+        best_genius_sec INTEGER,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
 
-  await sql`
-    ALTER TABLE letterline_leaderboard
-    ADD COLUMN IF NOT EXISTS best_genius_sec INTEGER
-  `;
+    await sql`
+      ALTER TABLE letterline_leaderboard
+      ADD COLUMN IF NOT EXISTS best_genius_sec INTEGER
+    `;
 
-  await sql`
-    CREATE INDEX IF NOT EXISTS idx_letterline_leaderboard_rank
-    ON letterline_leaderboard (total_solved DESC, flawless_solved DESC, updated_at ASC)
-  `;
+    await sql`
+      CREATE INDEX IF NOT EXISTS idx_letterline_leaderboard_rank
+      ON letterline_leaderboard (total_solved DESC, flawless_solved DESC, updated_at ASC)
+    `;
 
-  await sql`
-    CREATE TABLE IF NOT EXISTS letterline_daily_leaderboard (
-      date_str TEXT NOT NULL,
-      tier TEXT NOT NULL,
-      entry_id TEXT NOT NULL,
-      display_name TEXT NOT NULL,
-      user_id TEXT,
-      solve_seconds INTEGER NOT NULL,
-      hints_used INTEGER NOT NULL DEFAULT 0,
-      solved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      PRIMARY KEY (date_str, tier, entry_id)
-    )
-  `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS letterline_daily_leaderboard (
+        date_str TEXT NOT NULL,
+        tier TEXT NOT NULL,
+        entry_id TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        user_id TEXT,
+        solve_seconds INTEGER NOT NULL,
+        hints_used INTEGER NOT NULL DEFAULT 0,
+        solved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (date_str, tier, entry_id)
+      )
+    `;
 
-  await sql`
-    CREATE INDEX IF NOT EXISTS idx_letterline_daily_lb_rank
-    ON letterline_daily_leaderboard (date_str, tier, solve_seconds ASC, hints_used ASC, solved_at ASC)
-  `;
+    await sql`
+      CREATE INDEX IF NOT EXISTS idx_letterline_daily_lb_rank
+      ON letterline_daily_leaderboard (date_str, tier, solve_seconds ASC, hints_used ASC, solved_at ASC)
+    `;
 
-  schemaReady = true;
-  return true;
+    schemaReady = true;
+    return true;
+  })().catch((err) => {
+    schemaPromise = null;
+    throw err;
+  });
+
+  return schemaPromise;
 }
 
 export async function getLeaderboard(limit = 25): Promise<LeaderboardEntry[]> {
