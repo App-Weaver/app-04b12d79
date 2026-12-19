@@ -260,7 +260,25 @@ export async function verifySupabaseJwt(token: string): Promise<VerifiedSession 
       ? payload.session_id.trim()
       : `supabase:${sub}`;
 
-  const emailVerified = payload.email_verified === true;
+  const appMeta =
+    payload.app_metadata && typeof payload.app_metadata === "object"
+      ? (payload.app_metadata as Record<string, unknown>)
+      : {};
+  const amrList = Array.isArray(payload.amr) ? payload.amr : [];
+  const hasVerifiedAmr = amrList.some((entry) => {
+    if (!entry || typeof entry !== "object") return false;
+    const method = (entry as Record<string, unknown>).method;
+    return method === "oauth" || method === "magiclink" || method === "otp" || method === "sso/saml";
+  });
+  const provider = typeof appMeta.provider === "string" ? appMeta.provider.toLowerCase() : "";
+  const hasOAuthProvider =
+    provider === "google" || provider === "apple" || provider === "github" || provider === "azure";
+  const trustPasswordJwtEmail = process.env.SUPABASE_TRUST_JWT_EMAIL === "true";
+  const emailVerified =
+    Boolean(email.trim()) &&
+    payload.is_anonymous !== true &&
+    payload.email_verified !== false &&
+    (payload.email_verified === true || hasVerifiedAmr || hasOAuthProvider || trustPasswordJwtEmail);
 
   return {
     user: {
