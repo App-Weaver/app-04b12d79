@@ -9,6 +9,32 @@ const MAX_REPORTS = 60;
 const TTL_MINUTES = 10;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CODE_RE = /^[A-Z0-9]{6}$/;
+const CLAIM_RATE_WINDOW_MS = 10 * 60 * 1000;
+const CLAIM_RATE_MAX_ATTEMPTS = 15;
+
+const claimAttemptsByIp = new Map<string, number[]>();
+
+function isClaimRateLimited(req: NextRequest): boolean {
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  const now = Date.now();
+  const cutoff = now - CLAIM_RATE_WINDOW_MS;
+  const recent = (claimAttemptsByIp.get(ip) ?? []).filter((ts) => ts > cutoff);
+  if (recent.length >= CLAIM_RATE_MAX_ATTEMPTS) {
+    claimAttemptsByIp.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  claimAttemptsByIp.set(ip, recent);
+  if (claimAttemptsByIp.size > 2000) {
+    for (const [k, v] of claimAttemptsByIp.entries()) {
+      if (v.every((ts) => ts <= cutoff)) claimAttemptsByIp.delete(k);
+    }
+  }
+  return false;
+}
 
 let transferSchemaReady = false;
 let transferSchemaPromise: Promise<boolean> | null = null;
@@ -164,6 +190,13 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  if (isClaimRateLimited(req)) {
+    return NextResponse.json(
+      { claimed: false, reason: "rate_limited", reports: [] },
+      { status: 429, headers: { "Retry-After": "600" } },
+    );
+  }
+
   const sql = getSql();
   if (!sql) {
     return NextResponse.json(
