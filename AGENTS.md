@@ -20,3 +20,12 @@ This repository starts from the App Weaver starter, which already provides:
 - Favicon `src/app/icon.svg` and `viewport.themeColor` in `src/app/layout.tsx`.
 
 Keep these working and build on them. Change the placeholder page, metadata, icon, theme color and styles to fit the app.
+
+## Dual-build static hub target (`npm run build:hub`)
+
+This repo also includes a secondary static Vite build (`dist/index.html`, `base: "./"`) via `vite.hub.config.ts` and `src/hub/` so Letterline can be bundled locally inside a native mobile hub without affecting Next.js or Vercel:
+
+- `src/hub/HubApp.tsx` is the client-side entry rendered in the static hub bundle (mounts `LetterlineApp` directly and handles `/auth` with a local-play notice).
+- `next/link`, `next/navigation`, and `@/lib/auth/client` are aliased to shims in `src/hub/` during `npm run build:hub`.
+- `src/lib/hub-bridge.ts` provides `createHubBridge()` speaking the `GAME_HUB_BRIDGE_V1` / `GAME_HUB_LIFECYCLE_V1` `postMessage` protocol with automatic standalone web fallback.
+- Keep core client components free of server-only imports (`next/headers`, `src/lib/db.ts`, `src/lib/auth/server.ts`) and verify `npm run build:hub` alongside `npm run build`.
