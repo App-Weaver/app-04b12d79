@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
           code,
           count: reports.length,
           expiresAt: expiresAt.toISOString(),
-          deepLink: `com.example.gamehub://claim?game=letterline&code=${code}`,
+          deepLink: `com.bwencke.margin://claim?game=letterline&code=${code}`,
         });
       }
     }
