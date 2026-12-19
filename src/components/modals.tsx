@@ -1540,45 +1540,47 @@ export function SettingsDrawer({
         </div>
 
         {/* Install App (PWA) */}
-        <div className="mb-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <Smartphone className="h-4 w-4 shrink-0 text-[var(--primary)]" />
-              <div>
-                <div className="text-xs font-bold text-[var(--foreground)]">
-                  Install App
-                </div>
-                <div className="text-[11px] text-[var(--muted)]">
-                  {isAppInstalled
-                    ? "Installed on this device"
-                    : "Full-screen play & instant launch from your home screen"}
+        {!isEmbeddedInHub() && (
+          <div className="mb-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Smartphone className="h-4 w-4 shrink-0 text-[var(--primary)]" />
+                <div>
+                  <div className="text-xs font-bold text-[var(--foreground)]">
+                    Install App
+                  </div>
+                  <div className="text-[11px] text-[var(--muted)]">
+                    {isAppInstalled
+                      ? "Installed on this device"
+                      : "Full-screen play & instant launch from your home screen"}
+                  </div>
                 </div>
               </div>
+              {isAppInstalled ? (
+                <span className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[var(--start-bg)]/40 bg-[var(--start-soft)] px-3 text-xs font-bold text-[var(--start-bg)]">
+                  <Check className="h-3.5 w-3.5" />
+                  Installed
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleInstallClick()}
+                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-xs transition hover:opacity-90 active:scale-95"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Install</span>
+                </button>
+              )}
             </div>
-            {isAppInstalled ? (
-              <span className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[var(--start-bg)]/40 bg-[var(--start-soft)] px-3 text-xs font-bold text-[var(--start-bg)]">
-                <Check className="h-3.5 w-3.5" />
-                Installed
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleInstallClick()}
-                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3 text-xs font-bold text-[var(--primary-ink)] shadow-xs transition hover:opacity-90 active:scale-95"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Install</span>
-              </button>
+            {!isAppInstalled && showManualInstall && !canPromptInstall && (
+              <p className="animate-notice-in mt-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-[11px] leading-snug text-[var(--muted)]">
+                {isIos
+                  ? 'In Safari, tap the Share button at the bottom of the screen, then select "Add to Home Screen".'
+                  : 'Open your browser menu (⋮ or address bar icon) and select "Install Letterline" or "Add to Home Screen".'}
+              </p>
             )}
           </div>
-          {!isAppInstalled && showManualInstall && !canPromptInstall && (
-            <p className="animate-notice-in mt-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-[11px] leading-snug text-[var(--muted)]">
-              {isIos
-                ? 'In Safari, tap the Share button at the bottom of the screen, then select "Add to Home Screen".'
-                : 'Open your browser menu (⋮ or address bar icon) and select "Install Letterline" or "Add to Home Screen".'}
-            </p>
-          )}
-        </div>
+        )}
 
         {/* Optional Cloud Sync via Neon Auth */}
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
