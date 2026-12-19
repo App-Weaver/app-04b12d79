@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "@/lib/auth/server";
+import { getServerSession, getSessionUserIds } from "@/lib/auth/server";
 import { getSql } from "@/lib/db";
 import {
   getUserSolves,
@@ -70,9 +70,13 @@ export async function GET(request: Request) {
   const session = await getServerSession();
   const url = new URL(request.url);
   const guestId = sanitizeGuestPlayerId(url.searchParams.get("playerId"));
-  const ownerId = session ? session.user.id : guestId ? `guest:${guestId}` : "";
+  const ownerIds = session
+    ? getSessionUserIds(session)
+    : guestId
+      ? [`guest:${guestId}`]
+      : [];
 
-  if (!ownerId) {
+  if (ownerIds.length === 0) {
     return NextResponse.json(
       { error: "Missing session or valid playerId" },
       { status: 400 },
@@ -82,7 +86,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ synced: false, reason: "db_unconfigured", solves: [] });
   }
   try {
-    const solves = await getUserSolves(ownerId);
+    const solves = await getUserSolves(ownerIds);
     return NextResponse.json({ synced: true, solves });
   } catch {
     return NextResponse.json(
@@ -115,8 +119,10 @@ export async function POST(request: Request) {
   }
 
   const incoming = sanitizeSolves(body?.solves);
+  const readOwnerIds = session ? getSessionUserIds(session) : [ownerId];
   try {
-    const solves = await upsertUserSolves(ownerId, incoming);
+    await upsertUserSolves(ownerId, incoming);
+    const solves = await getUserSolves(readOwnerIds);
     return NextResponse.json({ synced: true, solves });
   } catch {
     return NextResponse.json(

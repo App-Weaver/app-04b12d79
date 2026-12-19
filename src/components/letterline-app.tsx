@@ -78,6 +78,10 @@ import {
   isEmbeddedInHub,
   type HubBridge,
 } from "@/lib/hub-bridge";
+import {
+  buildDailyProgressReports,
+  buildDayProgressReport,
+} from "@/lib/hub-progress";
 import { soundEngine } from "@/lib/sound";
 import {
   getOrCreatePlayerId,
@@ -180,6 +184,7 @@ export function LetterlineApp({
   const hydratedRef = useRef(false);
   const hadSavedInstallTargetRef = useRef(false);
   const hubBridgeRef = useRef<HubBridge | null>(null);
+  const reportedInProgressDatesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const bridge = createHubBridge();
@@ -300,6 +305,11 @@ export function LetterlineApp({
       setPuzzleStarted(isPuzzleAlreadyStarted(initialPuzzle, saved));
       hydratedRef.current = true;
 
+      const initialHubReports = buildDailyProgressReports(localSolves, { days: 14 });
+      if (initialHubReports.length > 0) {
+        void hubBridgeRef.current?.reportProgress(initialHubReports);
+      }
+
       // Bidirectional DB sync when online (works for both signed-in and guest players)
       const isOnline =
         hasHubApiBackend() &&
@@ -321,6 +331,10 @@ export function LetterlineApp({
               const merged = mergeSolves(localSolves, data.solves);
               setSolves(merged);
               saveSolves(merged);
+              const syncedReports = buildDailyProgressReports(merged, { days: 14 });
+              if (syncedReports.length > 0) {
+                void hubBridgeRef.current?.reportProgress(syncedReports);
+              }
               if (!hadSavedInstallTargetRef.current) {
                 setInstallPromptTarget(
                   computeInstallPromptTarget(merged.length, null),
@@ -366,6 +380,10 @@ export function LetterlineApp({
             const merged = mergeSolves(loadSolves(), data.solves);
             setSolves(merged);
             saveSolves(merged);
+            const syncedReports = buildDailyProgressReports(merged, { days: 14 });
+            if (syncedReports.length > 0) {
+              void hubBridgeRef.current?.reportProgress(syncedReports);
+            }
             setSyncStatus("synced");
           } else {
             setSyncStatus("offline");
@@ -448,7 +466,27 @@ export function LetterlineApp({
       started: puzzleStarted,
       updatedAt: Date.now(),
     });
-  }, [puzzle.id, state, elapsedSeconds, hintsUsed, solved, puzzleStarted]);
+    if (
+      puzzleStarted &&
+      !solved &&
+      (puzzle.mode === "daily" || puzzle.mode === "archive") &&
+      puzzle.dateStr &&
+      !reportedInProgressDatesRef.current.has(puzzle.dateStr) &&
+      !solves.some(
+        (s) =>
+          (s.mode === "daily" || s.mode === "archive") &&
+          s.dateStr === puzzle.dateStr,
+      )
+    ) {
+      reportedInProgressDatesRef.current.add(puzzle.dateStr);
+      void hubBridgeRef.current?.reportProgress({
+        date: puzzle.dateStr,
+        status: "in-progress",
+        summaryNote: "In progress",
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  }, [puzzle.id, puzzle.mode, puzzle.dateStr, state, elapsedSeconds, hintsUsed, solved, puzzleStarted, solves]);
 
   const loadPuzzle = useCallback((nextPuzzle: Puzzle) => {
     setPuzzle(nextPuzzle);
@@ -550,6 +588,15 @@ export function LetterlineApp({
         }
 
         saveSolves(merged);
+        if (
+          (puzzle.mode === "daily" || puzzle.mode === "archive") &&
+          puzzle.dateStr
+        ) {
+          const dayReport = buildDayProgressReport(puzzle.dateStr, merged);
+          if (dayReport) {
+            void hubBridgeRef.current?.reportProgress(dayReport);
+          }
+        }
         const activePlayerId = playerId || getOrCreatePlayerId();
         const isOnline =
           hasHubApiBackend() &&
