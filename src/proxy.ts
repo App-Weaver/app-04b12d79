@@ -22,7 +22,7 @@ function isAllowedHubOrigin(origin: string | null): origin is string {
 function applyHubCorsHeaders(headers: Headers, origin: string) {
   headers.set("Access-Control-Allow-Origin", origin);
   headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Content-Type");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
   headers.append("Vary", "Origin");
 }
 
