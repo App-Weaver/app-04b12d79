@@ -72,6 +72,7 @@ import {
   isRunningStandalone,
   type BeforeInstallPromptEvent,
 } from "@/lib/pwa";
+import { createHubBridge, isEmbeddedInHub, type HubBridge } from "@/lib/hub-bridge";
 import { soundEngine } from "@/lib/sound";
 import {
   getOrCreatePlayerId,
@@ -173,6 +174,16 @@ export function LetterlineApp({
 
   const hydratedRef = useRef(false);
   const hadSavedInstallTargetRef = useRef(false);
+  const hubBridgeRef = useRef<HubBridge | null>(null);
+
+  useEffect(() => {
+    const bridge = createHubBridge();
+    hubBridgeRef.current = bridge;
+    return () => {
+      bridge.destroy();
+      hubBridgeRef.current = null;
+    };
+  }, []);
 
   // Register minimal PWA service worker & capture native install prompt events
   useEffect(() => {
@@ -183,7 +194,7 @@ export function LetterlineApp({
       setIsIos(isIosDevice());
     });
 
-    if ("serviceWorker" in navigator) {
+    if (!isEmbeddedInHub() && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {
         // Ignore service worker registration failures in restricted environments
       });
@@ -286,7 +297,8 @@ export function LetterlineApp({
 
       // Bidirectional DB sync when online (works for both signed-in and guest players)
       const isOnline =
-        typeof navigator === "undefined" || navigator.onLine !== false;
+        !isEmbeddedInHub() &&
+        (typeof navigator === "undefined" || navigator.onLine !== false);
       if ((sessionUser || activePlayerId) && isOnline) {
         setSyncStatus("syncing");
         void fetch("/api/progress", {
@@ -330,6 +342,7 @@ export function LetterlineApp({
   // Re-sync local solves to the database whenever the browser comes back online
   useEffect(() => {
     const handleOnline = () => {
+      if (isEmbeddedInHub()) return;
       const activePlayerId = playerId || getOrCreatePlayerId();
       if (!sessionUser && !activePlayerId) return;
       const localSolves = loadSolves();
@@ -522,6 +535,7 @@ export function LetterlineApp({
           queueMicrotask(() => setNewlyUnlockedStamps([]));
         }
         if (
+          !isEmbeddedInHub() &&
           !isAppInstalled &&
           !installPromptDismissed &&
           installPromptTarget !== null &&
@@ -533,7 +547,8 @@ export function LetterlineApp({
         saveSolves(merged);
         const activePlayerId = playerId || getOrCreatePlayerId();
         const isOnline =
-          typeof navigator === "undefined" || navigator.onLine !== false;
+          !isEmbeddedInHub() &&
+          (typeof navigator === "undefined" || navigator.onLine !== false);
         if ((sessionUser || activePlayerId) && isOnline) {
           void fetch("/api/progress", {
             method: "POST",
@@ -587,6 +602,7 @@ export function LetterlineApp({
         }
         return merged;
       });
+      void hubBridgeRef.current?.notifyBreakPoint("round_complete").catch(() => {});
     },
     [
       puzzle.id,
@@ -802,6 +818,13 @@ export function LetterlineApp({
 
   const handleAiClue = async () => {
     if (aiClue.loading || isDailyBlurred) return;
+    if (isEmbeddedInHub()) {
+      setAiClue({
+        loading: false,
+        error: "AI clues are only available on the web version.",
+      });
+      return;
+    }
     setAiClue({ loading: true });
     try {
       const res = await fetch("/api/ai-clue", {

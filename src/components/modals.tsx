@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import { isEmbeddedInHub } from "@/lib/hub-bridge";
 import {
   ArrowRight,
   BookMarked,
@@ -721,6 +722,11 @@ export function StatsDrawer({
     if (tab !== "leaderboard") return;
     let cancelled = false;
     async function load() {
+      if (isEmbeddedInHub()) {
+        setLbConfigured(false);
+        setLbLoading(false);
+        return;
+      }
       setLbLoading(true);
       try {
         if (lbScope === "daily") {
