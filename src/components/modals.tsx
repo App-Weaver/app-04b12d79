@@ -9,6 +9,8 @@ import {
 } from "react";
 import Link from "next/link";
 import { hasHubApiBackend, isEmbeddedInHub } from "@/lib/hub-bridge";
+import { buildDailyProgressReports } from "@/lib/hub-progress";
+import { HubTransferCard } from "./hub-transfer-card";
 import {
   ArrowRight,
   BookMarked,
@@ -1030,6 +1032,10 @@ export function StatsDrawer({
                 ))}
               </div>
             </div>
+
+            <HubTransferCard
+              reports={buildDailyProgressReports(solves, { days: 60 })}
+            />
           </div>
         ) : tab === "phrasebook" ? (
           <div className="flex min-h-0 flex-1 flex-col gap-3">
