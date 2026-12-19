@@ -1,3 +1,5 @@
+import { createHmac, createPublicKey, timingSafeEqual, verify, type JsonWebKey } from "node:crypto";
+import { headers } from "next/headers";
 import { createNeonAuth, type NeonAuth } from "@neondatabase/auth/next/server";
 
 let cachedAuth: NeonAuth | null = null;
@@ -45,7 +47,219 @@ export type VerifiedSession = {
   };
 };
 
+interface JwkWithKid extends JsonWebKey {
+  kid?: string;
+}
+
+interface JwksCacheEntry {
+  url: string;
+  keys: JwkWithKid[];
+  fetchedAt: number;
+}
+
+const JWKS_CACHE_TTL_MS = 10 * 60 * 1000;
+const JWKS_FORCE_REFRESH_MIN_INTERVAL_MS = 30 * 1000;
+let jwksCache: JwksCacheEntry | null = null;
+
+function decodeBase64UrlJson<T>(segment: string): T | null {
+  try {
+    const json = Buffer.from(segment, "base64url").toString("utf8");
+    return JSON.parse(json) as T;
+  } catch {
+    return null;
+  }
+}
+
+function getSupabaseJwksConfig(): { jwksUrl: string | null; expectedIssuer: string | null } {
+  const rawSupabaseUrl = (process.env.SUPABASE_URL ?? process.env.HUB_SUPABASE_URL ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+  const explicitJwksUrl = (process.env.SUPABASE_JWKS_URL ?? process.env.HUB_SUPABASE_JWKS_URL ?? "").trim();
+
+  return {
+    jwksUrl: explicitJwksUrl || (rawSupabaseUrl ? `${rawSupabaseUrl}/auth/v1/.well-known/jwks.json` : null),
+    expectedIssuer: rawSupabaseUrl ? `${rawSupabaseUrl}/auth/v1` : null,
+  };
+}
+
+async function fetchJwksKeys(jwksUrl: string, forceRefresh = false): Promise<JwkWithKid[]> {
+  const now = Date.now();
+  if (
+    jwksCache &&
+    jwksCache.url === jwksUrl &&
+    (!forceRefresh
+      ? now - jwksCache.fetchedAt < JWKS_CACHE_TTL_MS
+      : now - jwksCache.fetchedAt < JWKS_FORCE_REFRESH_MIN_INTERVAL_MS)
+  ) {
+    return jwksCache.keys;
+  }
+
+  const hasFreshCache =
+    jwksCache !== null &&
+    jwksCache.url === jwksUrl &&
+    now - jwksCache.fetchedAt < JWKS_CACHE_TTL_MS;
+
+  try {
+    const res = await fetch(jwksUrl, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return hasFreshCache ? jwksCache!.keys : [];
+    }
+    const body = (await res.json()) as { keys?: unknown };
+    const keys = Array.isArray(body.keys) ? (body.keys as JwkWithKid[]) : [];
+    jwksCache = { url: jwksUrl, keys, fetchedAt: now };
+    return keys;
+  } catch {
+    return hasFreshCache ? jwksCache!.keys : [];
+  }
+}
+
+function verifyAsymmetricSignature(
+  alg: "ES256" | "RS256",
+  signingInput: string,
+  signature: Buffer,
+  jwk: JwkWithKid,
+): boolean {
+  try {
+    const publicKey = createPublicKey({ key: jwk, format: "jwk" });
+    if (alg === "ES256") {
+      return verify(
+        "sha256",
+        Buffer.from(signingInput, "utf8"),
+        { key: publicKey, dsaEncoding: "ieee-p1363" },
+        signature,
+      );
+    }
+    return verify("sha256", Buffer.from(signingInput, "utf8"), publicKey, signature);
+  } catch {
+    return false;
+  }
+}
+
+export async function verifySupabaseJwt(token: string): Promise<VerifiedSession | null> {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [headerSeg, payloadSeg, sigSeg] = parts;
+  if (!headerSeg || !payloadSeg || !sigSeg) return null;
+
+  const header = decodeBase64UrlJson<{ alg?: unknown; kid?: unknown }>(headerSeg);
+  const payload = decodeBase64UrlJson<Record<string, unknown>>(payloadSeg);
+  if (!header || !payload) return null;
+
+  const alg = typeof header.alg === "string" ? header.alg : "";
+  const kid = typeof header.kid === "string" ? header.kid : undefined;
+  const sub = typeof payload.sub === "string" ? payload.sub.trim() : "";
+  const exp = typeof payload.exp === "number" ? payload.exp : 0;
+  const nbf = typeof payload.nbf === "number" ? payload.nbf : null;
+
+  if (!sub || !exp) return null;
+  if (typeof payload.role === "string" && payload.role !== "authenticated") return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (exp <= nowSec) return null;
+  if (nbf !== null && nbf > nowSec + 60) return null;
+
+  const { jwksUrl, expectedIssuer } = getSupabaseJwksConfig();
+  if (expectedIssuer && payload.iss !== expectedIssuer) {
+    return null;
+  }
+
+  const signingInput = `${headerSeg}.${payloadSeg}`;
+  let signature: Buffer;
+  try {
+    signature = Buffer.from(sigSeg, "base64url");
+  } catch {
+    return null;
+  }
+
+  let signatureValid = false;
+
+  if ((alg === "ES256" || alg === "RS256") && jwksUrl) {
+    let keys = await fetchJwksKeys(jwksUrl, false);
+    let candidate = kid ? keys.find((k) => k.kid === kid) : keys[0];
+    if (!candidate && kid) {
+      keys = await fetchJwksKeys(jwksUrl, true);
+      candidate = keys.find((k) => k.kid === kid);
+    }
+    if (candidate) {
+      signatureValid = verifyAsymmetricSignature(alg, signingInput, signature, candidate);
+    }
+  } else if (alg === "HS256") {
+    const jwtSecret = (process.env.SUPABASE_JWT_SECRET ?? process.env.HUB_SUPABASE_JWT_SECRET ?? "").trim();
+    if (jwtSecret) {
+      const expected = createHmac("sha256", jwtSecret).update(signingInput).digest();
+      if (expected.length === signature.length && timingSafeEqual(expected, signature)) {
+        signatureValid = true;
+      }
+    }
+  }
+
+  if (!signatureValid) {
+    return null;
+  }
+
+  const meta =
+    payload.user_metadata && typeof payload.user_metadata === "object"
+      ? (payload.user_metadata as Record<string, unknown>)
+      : {};
+  const email = typeof payload.email === "string" ? payload.email : "";
+  const nameFromMeta =
+    typeof meta.full_name === "string" && meta.full_name.trim()
+      ? meta.full_name.trim()
+      : typeof meta.name === "string" && meta.name.trim()
+        ? meta.name.trim()
+        : "";
+  const name = nameFromMeta || (email ? email.split("@")[0] ?? "Player" : "Player");
+  const image =
+    typeof meta.avatar_url === "string"
+      ? meta.avatar_url
+      : typeof meta.picture === "string"
+        ? meta.picture
+        : null;
+  const sessionId =
+    typeof payload.session_id === "string" && payload.session_id.trim()
+      ? payload.session_id.trim()
+      : `supabase:${sub}`;
+
+  return {
+    user: {
+      id: sub,
+      email,
+      name,
+      image,
+      emailVerified: Boolean(payload.email_verified ?? true),
+    },
+    session: {
+      id: sessionId,
+      expiresAt: new Date(exp * 1000).toISOString(),
+    },
+  };
+}
+
+async function getBearerSessionFromHeaders(): Promise<VerifiedSession | null> {
+  try {
+    const reqHeaders = await headers();
+    const authHeader = reqHeaders.get("authorization");
+    if (!authHeader || !authHeader.toLowerCase().startsWith("bearer ")) {
+      return null;
+    }
+    const token = authHeader.slice(7).trim();
+    if (!token) {
+      return null;
+    }
+    return await verifySupabaseJwt(token);
+  } catch {
+    return null;
+  }
+}
+
 export async function getServerSession(): Promise<VerifiedSession | null> {
+  const bearerSession = await getBearerSessionFromHeaders();
+  if (bearerSession) {
+    return bearerSession;
+  }
+
   const auth = getNeonAuth();
   if (!auth) {
     return null;
