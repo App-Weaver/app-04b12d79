@@ -16,6 +16,7 @@ export function HubApp() {
   const [hubSession, setHubSession] = useState<HubAuthSession | null>(null);
   const initialDateStr = useMemo(() => getLocalDateString(new Date()), []);
   const embedded = useMemo(() => isEmbeddedInHub(), []);
+  const [authResolved, setAuthResolved] = useState(!embedded);
   const backButtonRef = useRef<HTMLButtonElement | null>(null);
   const bridgeRef = useRef<ReturnType<typeof createHubBridge> | null>(null);
 
@@ -24,11 +25,16 @@ export function HubApp() {
     bridgeRef.current = bridge;
     let active = true;
 
-    void bridge.getAuthSession().then((session) => {
-      if (!active) return;
-      setHubAuthToken(session?.accessToken ?? null);
-      setHubSession(session);
-    });
+    void bridge
+      .getAuthSession()
+      .then((session) => {
+        if (!active) return;
+        setHubAuthToken(session?.accessToken ?? null);
+        setHubSession(session);
+      })
+      .finally(() => {
+        if (active) setAuthResolved(true);
+      });
 
     const unsubAuth = bridge.onAuthChange((session) => {
       if (!active) return;
@@ -76,10 +82,18 @@ export function HubApp() {
       }
     : null;
 
+  if (!authResolved) {
+    return null;
+  }
+
   return (
     <HubNavigationProvider value={navigate}>
       <div className="contents" inert={pathname === "/auth"}>
-        <LetterlineApp initialDateStr={initialDateStr} sessionUser={sessionUser} />
+        <LetterlineApp
+          key={sessionUser?.id ?? "guest"}
+          initialDateStr={initialDateStr}
+          sessionUser={sessionUser}
+        />
       </div>
       {pathname === "/auth" && (
         <div

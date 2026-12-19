@@ -94,20 +94,25 @@ async function fetchJwksKeys(jwksUrl: string, forceRefresh = false): Promise<Jwk
     return jwksCache.keys;
   }
 
+  const hasFreshCache =
+    jwksCache !== null &&
+    jwksCache.url === jwksUrl &&
+    now - jwksCache.fetchedAt < JWKS_CACHE_TTL_MS;
+
   try {
     const res = await fetch(jwksUrl, {
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
     if (!res.ok) {
-      return jwksCache?.url === jwksUrl ? jwksCache.keys : [];
+      return hasFreshCache ? jwksCache!.keys : [];
     }
     const body = (await res.json()) as { keys?: unknown };
     const keys = Array.isArray(body.keys) ? (body.keys as JwkWithKid[]) : [];
     jwksCache = { url: jwksUrl, keys, fetchedAt: now };
     return keys;
   } catch {
-    return jwksCache?.url === jwksUrl ? jwksCache.keys : [];
+    return hasFreshCache ? jwksCache!.keys : [];
   }
 }
 
