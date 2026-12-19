@@ -260,12 +260,7 @@ export async function verifySupabaseJwt(token: string): Promise<VerifiedSession 
       ? payload.session_id.trim()
       : `supabase:${sub}`;
 
-  const emailVerified =
-    typeof payload.email_verified === "boolean"
-      ? payload.email_verified
-      : typeof meta.email_verified === "boolean"
-        ? meta.email_verified
-        : Boolean(email.trim());
+  const emailVerified = payload.email_verified === true;
 
   return {
     user: {
