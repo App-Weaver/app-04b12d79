@@ -1,5 +1,13 @@
 "use client";
 
+import type {
+  GameProgressMetrics,
+  GameProgressReport,
+  GameProgressStatus,
+} from "@/lib/hub-progress";
+
+export type { GameProgressMetrics, GameProgressReport, GameProgressStatus };
+
 export const HUB_BRIDGE_CHANNEL = "GAME_HUB_BRIDGE_V1" as const;
 export const HUB_LIFECYCLE_CHANNEL = "GAME_HUB_LIFECYCLE_V1" as const;
 export const HUB_AUTH_CHANNEL = "GAME_HUB_AUTH_V1" as const;
@@ -38,6 +46,7 @@ export interface HubBridge {
   isRewardedAdReady(placement: RewardedPlacement): Promise<boolean>;
   requestRewardedAd(placement: RewardedPlacement): Promise<RewardedAdResult>;
   notifyBreakPoint(reason: BreakPointReason): Promise<void>;
+  reportProgress(reports: GameProgressReport | GameProgressReport[]): Promise<void>;
   exitToHub(): void;
   onLifecycle(listener: (event: LifecycleEventType) => void): () => void;
   onAuthChange(listener: (session: HubAuthSession | null) => void): () => void;
@@ -136,6 +145,7 @@ export function createHubBridge(): HubBridge {
       isRewardedAdReady: () => Promise.resolve(false),
       requestRewardedAd: () => Promise.resolve({ granted: false, reason: "unavailable" }),
       notifyBreakPoint: () => Promise.resolve(),
+      reportProgress: () => Promise.resolve(),
       exitToHub: () => {},
       onLifecycle(listener) {
         lifecycleListeners.add(listener);
@@ -250,6 +260,11 @@ export function createHubBridge(): HubBridge {
         reason: "timeout",
       })),
     notifyBreakPoint: (reason) => call<void>("notifyBreakPoint", { reason }),
+    reportProgress: (input) => {
+      const reports = Array.isArray(input) ? input : [input];
+      if (reports.length === 0) return Promise.resolve();
+      return call<void>("reportProgress", { reports }).catch(() => {});
+    },
     exitToHub: () => {
       void call("exitToHub").catch(() => {});
     },

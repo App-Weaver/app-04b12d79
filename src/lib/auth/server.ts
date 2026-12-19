@@ -1,6 +1,7 @@
 import { createHmac, createPublicKey, timingSafeEqual, verify, type JsonWebKey } from "node:crypto";
 import { headers } from "next/headers";
 import { createNeonAuth, type NeonAuth } from "@neondatabase/auth/next/server";
+import { getSql } from "@/lib/db";
 
 let cachedAuth: NeonAuth | null = null;
 
@@ -31,6 +32,7 @@ export function getNeonAuth(): NeonAuth | null {
 export type VerifiedSession = {
   user: {
     id: string;
+    linkedUserIds?: string[];
     email: string;
     name: string;
     image?: string | null;
@@ -46,6 +48,42 @@ export type VerifiedSession = {
     userAgent?: string | null;
   };
 };
+
+export function getSessionUserIds(session: VerifiedSession): string[] {
+  const ids = new Set<string>();
+  if (session.user.id) ids.add(session.user.id);
+  if (Array.isArray(session.user.linkedUserIds)) {
+    for (const id of session.user.linkedUserIds) {
+      if (typeof id === "string" && id.trim()) {
+        ids.add(id.trim());
+      }
+    }
+  }
+  return Array.from(ids);
+}
+
+async function resolveLinkedNeonUserId(email: string): Promise<string | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  const sql = getSql();
+  if (!sql) return null;
+  try {
+    const rows = await sql`
+      SELECT id
+      FROM neon_auth."user"
+      WHERE LOWER(email) = ${normalized}
+        AND "emailVerified" = TRUE
+      LIMIT 1
+    `;
+    const first = rows[0];
+    if (first && typeof first.id === "string" && first.id.trim()) {
+      return first.id.trim();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 interface JwkWithKid extends JsonWebKey {
   kid?: string;
@@ -222,13 +260,21 @@ export async function verifySupabaseJwt(token: string): Promise<VerifiedSession 
       ? payload.session_id.trim()
       : `supabase:${sub}`;
 
+  const emailVerified =
+    typeof payload.email_verified === "boolean"
+      ? payload.email_verified
+      : typeof meta.email_verified === "boolean"
+        ? meta.email_verified
+        : Boolean(email.trim());
+
   return {
     user: {
       id: sub,
+      linkedUserIds: [sub],
       email,
       name,
       image,
-      emailVerified: Boolean(payload.email_verified ?? true),
+      emailVerified,
     },
     session: {
       id: sessionId,
@@ -257,6 +303,19 @@ async function getBearerSessionFromHeaders(): Promise<VerifiedSession | null> {
 export async function getServerSession(): Promise<VerifiedSession | null> {
   const bearerSession = await getBearerSessionFromHeaders();
   if (bearerSession) {
+    if (bearerSession.user.emailVerified && bearerSession.user.email) {
+      const linkedNeonId = await resolveLinkedNeonUserId(bearerSession.user.email);
+      if (linkedNeonId && linkedNeonId !== bearerSession.user.id) {
+        return {
+          ...bearerSession,
+          user: {
+            ...bearerSession.user,
+            id: linkedNeonId,
+            linkedUserIds: [linkedNeonId, bearerSession.user.id],
+          },
+        };
+      }
+    }
     return bearerSession;
   }
 

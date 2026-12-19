@@ -346,44 +346,79 @@ export async function upsertDailyLeaderboardEntries(
   }
 }
 
-export async function getUserSolves(userId: string): Promise<SolveRecord[]> {
+export async function getUserSolves(userIdOrIds: string | string[]): Promise<SolveRecord[]> {
   const sql = getSql();
   if (!sql) return [];
+  const userIds = Array.from(
+    new Set(
+      (Array.isArray(userIdOrIds) ? userIdOrIds : [userIdOrIds])
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
+  );
+  if (userIds.length === 0) return [];
   await ensureLetterlineSchema();
 
-  const rows = await sql`
-    SELECT puzzle_id, mode, date_str, tier, phrase, solve_seconds, hints_used, solved_at
-    FROM letterline_solves
-    WHERE user_id = ${userId}
-    ORDER BY solved_at DESC
-    LIMIT 500
-  `;
+  const rows =
+    userIds.length === 1
+      ? await sql`
+          SELECT puzzle_id, mode, date_str, tier, phrase, solve_seconds, hints_used, solved_at
+          FROM letterline_solves
+          WHERE user_id = ${userIds[0]}
+          ORDER BY solved_at DESC
+          LIMIT 500
+        `
+      : await sql`
+          SELECT puzzle_id, mode, date_str, tier, phrase, solve_seconds, hints_used, solved_at
+          FROM letterline_solves
+          WHERE user_id = ANY(${userIds})
+          ORDER BY solved_at DESC
+          LIMIT 500
+        `;
 
-  return rows.map((row) => ({
-    puzzleId: String(row.puzzle_id),
-    mode:
-      row.mode === "daily" ||
-      row.mode === "archive" ||
-      row.mode === "unlimited" ||
-      row.mode === "holiday"
-        ? row.mode
-        : "daily",
-    dateStr: row.date_str ? String(row.date_str) : null,
-    tier:
-      row.tier === "warmup" ||
-      row.tier === "standard" ||
-      row.tier === "challenge" ||
-      row.tier === "genius"
-        ? row.tier
-        : "warmup",
-    phrase: row.phrase ? String(row.phrase) : null,
-    solveSeconds: Number(row.solve_seconds) || 0,
-    hintsUsed: Number(row.hints_used) || 0,
-    solvedAt:
-      row.solved_at instanceof Date
-        ? row.solved_at.toISOString()
-        : String(row.solved_at),
-  }));
+  const byPuzzle = new Map<string, SolveRecord>();
+  for (const row of rows) {
+    const rec: SolveRecord = {
+      puzzleId: String(row.puzzle_id),
+      mode:
+        row.mode === "daily" ||
+        row.mode === "archive" ||
+        row.mode === "unlimited" ||
+        row.mode === "holiday"
+          ? row.mode
+          : "daily",
+      dateStr: row.date_str ? String(row.date_str) : null,
+      tier:
+        row.tier === "warmup" ||
+        row.tier === "standard" ||
+        row.tier === "challenge" ||
+        row.tier === "genius"
+          ? row.tier
+          : "warmup",
+      phrase: row.phrase ? String(row.phrase) : null,
+      solveSeconds: Number(row.solve_seconds) || 0,
+      hintsUsed: Number(row.hints_used) || 0,
+      solvedAt:
+        row.solved_at instanceof Date
+          ? row.solved_at.toISOString()
+          : String(row.solved_at),
+    };
+    const existing = byPuzzle.get(rec.puzzleId);
+    if (!existing) {
+      byPuzzle.set(rec.puzzleId, rec);
+    } else {
+      byPuzzle.set(rec.puzzleId, {
+        ...existing,
+        phrase: existing.phrase ?? rec.phrase ?? null,
+        solveSeconds: Math.min(existing.solveSeconds, rec.solveSeconds),
+        hintsUsed: Math.min(existing.hintsUsed, rec.hintsUsed),
+        solvedAt: existing.solvedAt > rec.solvedAt ? existing.solvedAt : rec.solvedAt,
+      });
+    }
+  }
+  return Array.from(byPuzzle.values()).sort((a, b) =>
+    b.solvedAt.localeCompare(a.solvedAt),
+  );
 }
 
 export async function upsertUserSolves(
