@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession, getSessionUserIds } from "@/lib/auth/server";
 import { getSql } from "@/lib/db";
 import { buildDailyProgressReports } from "@/lib/hub-progress";
-import { getUserSolves } from "@/lib/letterline-db";
+import { getUserSolveAggregateStats, getUserSolves } from "@/lib/letterline-db";
 
 export async function GET(request: Request) {
   const session = await getServerSession();
@@ -24,20 +24,20 @@ export async function GET(request: Request) {
   const days = Number.isFinite(rawDays) ? Math.max(1, Math.min(60, rawDays)) : 14;
 
   try {
-    const solves = await getUserSolves(getSessionUserIds(session));
+    const userIds = getSessionUserIds(session);
+    const [solves, aggregateStats] = await Promise.all([
+      getUserSolves(userIds),
+      getUserSolveAggregateStats(userIds),
+    ]);
     const reports = buildDailyProgressReports(solves, { days });
-    const bestSolveSeconds = solves.reduce<number | null>(
-      (best, s) => (best === null || s.solveSeconds < best ? s.solveSeconds : best),
-      null,
-    );
 
     return NextResponse.json({
       synced: true,
       gameId: "letterline",
       reports,
       stats: {
-        totalSolved: solves.length,
-        bestSolveSeconds,
+        totalSolved: aggregateStats.totalSolved,
+        bestSolveSeconds: aggregateStats.bestSolveSeconds,
       },
     });
   } catch {
