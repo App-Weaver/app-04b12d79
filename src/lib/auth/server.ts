@@ -1,4 +1,4 @@
-import { createHmac, createPublicKey, timingSafeEqual, verify, type JsonWebKey } from "node:crypto";
+import { createPublicKey, verify, type JsonWebKey } from "node:crypto";
 import { headers } from "next/headers";
 import { createNeonAuth, type NeonAuth } from "@neondatabase/auth/next/server";
 import { getSql } from "@/lib/db";
@@ -90,13 +90,16 @@ interface JwkWithKid extends JsonWebKey {
 }
 
 interface JwksCacheEntry {
-  url: string;
   keys: JwkWithKid[];
   fetchedAt: number;
+  expiresAt: number;
 }
 
-const JWKS_CACHE_TTL_MS = 10 * 60 * 1000;
+const FIREBASE_JWKS_URL =
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+const DEFAULT_JWKS_TTL_MS = 10 * 60 * 1000;
 const JWKS_FORCE_REFRESH_MIN_INTERVAL_MS = 30 * 1000;
+const CLOCK_SKEW_SECONDS = 60;
 let jwksCache: JwksCacheEntry | null = null;
 
 function decodeBase64UrlJson<T>(segment: string): T | null {
@@ -108,177 +111,135 @@ function decodeBase64UrlJson<T>(segment: string): T | null {
   }
 }
 
-function getSupabaseJwksConfig(): { jwksUrl: string | null; expectedIssuer: string | null } {
-  const rawSupabaseUrl = (process.env.SUPABASE_URL ?? process.env.HUB_SUPABASE_URL ?? "")
-    .trim()
-    .replace(/\/+$/, "");
-  const explicitJwksUrl = (process.env.SUPABASE_JWKS_URL ?? process.env.HUB_SUPABASE_JWKS_URL ?? "").trim();
-
-  return {
-    jwksUrl: explicitJwksUrl || (rawSupabaseUrl ? `${rawSupabaseUrl}/auth/v1/.well-known/jwks.json` : null),
-    expectedIssuer: rawSupabaseUrl ? `${rawSupabaseUrl}/auth/v1` : null,
-  };
+function getFirebaseProjectId(): string | null {
+  const projectId = (
+    process.env.FIREBASE_PROJECT_ID ??
+    process.env.HUB_FIREBASE_PROJECT_ID ??
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ??
+    ""
+  ).trim();
+  return projectId || null;
 }
 
-async function fetchJwksKeys(jwksUrl: string, forceRefresh = false): Promise<JwkWithKid[]> {
+function parseCacheMaxAgeMs(cacheControl: string | null): number {
+  if (!cacheControl) return DEFAULT_JWKS_TTL_MS;
+  const match = /max-age=(\d+)/i.exec(cacheControl);
+  if (!match) return DEFAULT_JWKS_TTL_MS;
+  const seconds = Number(match[1]);
+  if (!Number.isFinite(seconds) || seconds <= 0) return DEFAULT_JWKS_TTL_MS;
+  return Math.min(60 * 60 * 1000, Math.max(60 * 1000, seconds * 1000));
+}
+
+async function fetchFirebaseJwksKeys(forceRefresh = false): Promise<JwkWithKid[]> {
   const now = Date.now();
   if (
     jwksCache &&
-    jwksCache.url === jwksUrl &&
     (!forceRefresh
-      ? now - jwksCache.fetchedAt < JWKS_CACHE_TTL_MS
+      ? now < jwksCache.expiresAt
       : now - jwksCache.fetchedAt < JWKS_FORCE_REFRESH_MIN_INTERVAL_MS)
   ) {
     return jwksCache.keys;
   }
 
-  const hasFreshCache =
-    jwksCache !== null &&
-    jwksCache.url === jwksUrl &&
-    now - jwksCache.fetchedAt < JWKS_CACHE_TTL_MS;
+  const hasFreshCache = jwksCache !== null && now < jwksCache.expiresAt;
 
   try {
-    const res = await fetch(jwksUrl, {
+    const res = await fetch(FIREBASE_JWKS_URL, {
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
     if (!res.ok) {
       return hasFreshCache ? jwksCache!.keys : [];
     }
-    const body = (await res.json()) as { keys?: unknown };
-    const keys = Array.isArray(body.keys) ? (body.keys as JwkWithKid[]) : [];
-    jwksCache = { url: jwksUrl, keys, fetchedAt: now };
+    const data = (await res.json()) as { keys?: unknown };
+    const keys = Array.isArray(data.keys)
+      ? data.keys.filter((k): k is JwkWithKid => Boolean(k && typeof k === "object"))
+      : [];
+    const ttlMs = parseCacheMaxAgeMs(res.headers.get("cache-control"));
+    jwksCache = { keys, fetchedAt: now, expiresAt: now + ttlMs };
     return keys;
   } catch {
     return hasFreshCache ? jwksCache!.keys : [];
   }
 }
 
-function verifyAsymmetricSignature(
-  alg: "ES256" | "RS256",
-  signingInput: string,
-  signature: Buffer,
-  jwk: JwkWithKid,
-): boolean {
-  try {
-    const publicKey = createPublicKey({ key: jwk, format: "jwk" });
-    if (alg === "ES256") {
-      return verify(
-        "sha256",
-        Buffer.from(signingInput, "utf8"),
-        { key: publicKey, dsaEncoding: "ieee-p1363" },
-        signature,
-      );
-    }
-    return verify("sha256", Buffer.from(signingInput, "utf8"), publicKey, signature);
-  } catch {
-    return false;
-  }
-}
-
-export async function verifySupabaseJwt(token: string): Promise<VerifiedSession | null> {
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  const [headerSeg, payloadSeg, sigSeg] = parts;
-  if (!headerSeg || !payloadSeg || !sigSeg) return null;
-
-  const header = decodeBase64UrlJson<{ alg?: unknown; kid?: unknown }>(headerSeg);
-  const payload = decodeBase64UrlJson<Record<string, unknown>>(payloadSeg);
-  if (!header || !payload) return null;
-
-  const alg = typeof header.alg === "string" ? header.alg : "";
-  const kid = typeof header.kid === "string" ? header.kid : undefined;
-  const sub = typeof payload.sub === "string" ? payload.sub.trim() : "";
-  const exp = typeof payload.exp === "number" ? payload.exp : 0;
-  const nbf = typeof payload.nbf === "number" ? payload.nbf : null;
-
-  if (!sub || !exp) return null;
-  if (typeof payload.role === "string" && payload.role !== "authenticated") return null;
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (exp <= nowSec) return null;
-  if (nbf !== null && nbf > nowSec + 60) return null;
-
-  const { jwksUrl, expectedIssuer } = getSupabaseJwksConfig();
-  if (expectedIssuer && payload.iss !== expectedIssuer) {
+async function verifyFirebaseIdToken(token: string): Promise<VerifiedSession | null> {
+  const projectId = getFirebaseProjectId();
+  if (!projectId) {
     return null;
   }
 
-  const signingInput = `${headerSeg}.${payloadSeg}`;
-  let signature: Buffer;
-  try {
-    signature = Buffer.from(sigSeg, "base64url");
-  } catch {
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    return null;
+  }
+
+  const [encodedHeader, encodedPayload, encodedSignature] = parts;
+  if (!encodedHeader || !encodedPayload || !encodedSignature) {
+    return null;
+  }
+
+  const header = decodeBase64UrlJson<{ alg?: string; kid?: string }>(encodedHeader);
+  const payload = decodeBase64UrlJson<Record<string, unknown>>(encodedPayload);
+  if (!header || !payload || header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
+    return null;
+  }
+
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const exp = typeof payload.exp === "number" ? payload.exp : 0;
+  const iat = typeof payload.iat === "number" ? payload.iat : 0;
+  const authTime = typeof payload.auth_time === "number" ? payload.auth_time : 0;
+  if (exp <= nowSeconds) {
+    return null;
+  }
+  if (iat <= 0 || iat > nowSeconds + CLOCK_SKEW_SECONDS) {
+    return null;
+  }
+  if (authTime > 0 && authTime > nowSeconds + CLOCK_SKEW_SECONDS) {
+    return null;
+  }
+
+  const expectedIssuer = `https://securetoken.google.com/${projectId}`;
+  if (payload.aud !== projectId || payload.iss !== expectedIssuer) {
+    return null;
+  }
+
+  const sub = typeof payload.sub === "string" ? payload.sub.trim() : "";
+  if (!sub || sub.length > 128) {
+    return null;
+  }
+
+  const signingInput = `${encodedHeader}.${encodedPayload}`;
+  const signature = Buffer.from(encodedSignature, "base64url");
+
+  let keys = await fetchFirebaseJwksKeys(false);
+  let matchingKey = keys.find((k) => k.kid === header.kid);
+  if (!matchingKey) {
+    keys = await fetchFirebaseJwksKeys(true);
+    matchingKey = keys.find((k) => k.kid === header.kid);
+  }
+  if (!matchingKey) {
     return null;
   }
 
   let signatureValid = false;
-
-  if ((alg === "ES256" || alg === "RS256") && jwksUrl) {
-    let keys = await fetchJwksKeys(jwksUrl, false);
-    let candidate = kid ? keys.find((k) => k.kid === kid) : keys[0];
-    if (!candidate && kid) {
-      keys = await fetchJwksKeys(jwksUrl, true);
-      candidate = keys.find((k) => k.kid === kid);
-    }
-    if (candidate) {
-      signatureValid = verifyAsymmetricSignature(alg, signingInput, signature, candidate);
-    }
-  } else if (alg === "HS256") {
-    const jwtSecret = (process.env.SUPABASE_JWT_SECRET ?? process.env.HUB_SUPABASE_JWT_SECRET ?? "").trim();
-    if (jwtSecret) {
-      const expected = createHmac("sha256", jwtSecret).update(signingInput).digest();
-      if (expected.length === signature.length && timingSafeEqual(expected, signature)) {
-        signatureValid = true;
-      }
-    }
+  try {
+    const publicKey = createPublicKey({ key: matchingKey, format: "jwk" });
+    signatureValid = verify("RSA-SHA256", Buffer.from(signingInput), publicKey, signature);
+  } catch {
+    signatureValid = false;
   }
 
   if (!signatureValid) {
     return null;
   }
 
-  const meta =
-    payload.user_metadata && typeof payload.user_metadata === "object"
-      ? (payload.user_metadata as Record<string, unknown>)
-      : {};
   const email = typeof payload.email === "string" ? payload.email : "";
-  const nameFromMeta =
-    typeof meta.full_name === "string" && meta.full_name.trim()
-      ? meta.full_name.trim()
-      : typeof meta.name === "string" && meta.name.trim()
-        ? meta.name.trim()
-        : "";
-  const name = nameFromMeta || (email ? email.split("@")[0] ?? "Player" : "Player");
-  const image =
-    typeof meta.avatar_url === "string"
-      ? meta.avatar_url
-      : typeof meta.picture === "string"
-        ? meta.picture
-        : null;
-  const sessionId =
-    typeof payload.session_id === "string" && payload.session_id.trim()
-      ? payload.session_id.trim()
-      : `supabase:${sub}`;
-
-  const appMeta =
-    payload.app_metadata && typeof payload.app_metadata === "object"
-      ? (payload.app_metadata as Record<string, unknown>)
-      : {};
-  const amrList = Array.isArray(payload.amr) ? payload.amr : [];
-  const hasVerifiedAmr = amrList.some((entry) => {
-    if (!entry || typeof entry !== "object") return false;
-    const method = (entry as Record<string, unknown>).method;
-    return method === "oauth" || method === "magiclink" || method === "otp" || method === "sso/saml";
-  });
-  const provider = typeof appMeta.provider === "string" ? appMeta.provider.toLowerCase() : "";
-  const hasOAuthProvider =
-    provider === "google" || provider === "apple" || provider === "github" || provider === "azure";
-  const trustPasswordJwtEmail = process.env.SUPABASE_TRUST_JWT_EMAIL === "true";
-  const emailVerified =
-    Boolean(email.trim()) &&
-    payload.is_anonymous !== true &&
-    payload.email_verified !== false &&
-    (payload.email_verified === true || hasVerifiedAmr || hasOAuthProvider || trustPasswordJwtEmail);
+  const emailVerified = payload.email_verified === true && Boolean(email.trim());
+  const nameFromToken =
+    typeof payload.name === "string" && payload.name.trim() ? payload.name.trim() : "";
+  const name = nameFromToken || (email ? email.split("@")[0] ?? "Player" : "Player");
+  const image = typeof payload.picture === "string" ? payload.picture : null;
 
   return {
     user: {
@@ -290,7 +251,7 @@ export async function verifySupabaseJwt(token: string): Promise<VerifiedSession 
       emailVerified,
     },
     session: {
-      id: sessionId,
+      id: `firebase:${sub}:${iat}`,
       expiresAt: new Date(exp * 1000).toISOString(),
     },
   };
@@ -307,7 +268,7 @@ async function getBearerSessionFromHeaders(): Promise<VerifiedSession | null> {
     if (!token) {
       return null;
     }
-    return await verifySupabaseJwt(token);
+    return await verifyFirebaseIdToken(token);
   } catch {
     return null;
   }
@@ -338,29 +299,16 @@ export async function getServerSession(): Promise<VerifiedSession | null> {
   }
 
   try {
-    const result = await auth.getSession();
-    const data = result?.data;
+    const { data } = await auth.getSession();
     if (!data?.user || !data?.session) {
       return null;
     }
-
     return {
       user: {
-        id: data.user.id,
-        email: data.user.email,
-        name: data.user.name ?? "",
-        image: data.user.image ?? null,
-        emailVerified: Boolean(data.user.emailVerified),
-        createdAt: data.user.createdAt,
-        updatedAt: data.user.updatedAt,
+        ...data.user,
+        linkedUserIds: [data.user.id],
       },
-      session: {
-        id: data.session.id,
-        expiresAt: data.session.expiresAt,
-        createdAt: data.session.createdAt,
-        ipAddress: data.session.ipAddress ?? null,
-        userAgent: data.session.userAgent ?? null,
-      },
+      session: data.session,
     };
   } catch {
     return null;
