@@ -8,7 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
-import { isEmbeddedInHub } from "@/lib/hub-bridge";
+import { hasHubApiBackend, isEmbeddedInHub } from "@/lib/hub-bridge";
 import {
   ArrowRight,
   BookMarked,
@@ -722,7 +722,7 @@ export function StatsDrawer({
     if (tab !== "leaderboard") return;
     let cancelled = false;
     async function load() {
-      if (isEmbeddedInHub()) {
+      if (!hasHubApiBackend()) {
         setLbConfigured(false);
         setLbLoading(false);
         return;
@@ -777,7 +777,7 @@ export function StatsDrawer({
       return;
     }
     onChangeDisplayName(trimmed);
-    if (isEmbeddedInHub()) {
+    if (!hasHubApiBackend()) {
       setLbStatus("Name saved locally. Online leaderboards are only available on the web version.");
       return;
     }
