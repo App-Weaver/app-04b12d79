@@ -28,6 +28,53 @@ export interface HubBridge {
   destroy(): void;
 }
 
+let configuredHubApiBase = "";
+
+export function getHubApiBase(): string {
+  return configuredHubApiBase;
+}
+
+export function hasHubApiBackend(): boolean {
+  return !isEmbeddedInHub() || configuredHubApiBase.length > 0;
+}
+
+export function installHubApiFetch(apiBase: string): void {
+  const normalized = apiBase.trim().replace(/\/+$/, "");
+  configuredHubApiBase = normalized;
+  if (!normalized || typeof window === "undefined" || typeof window.fetch !== "function") {
+    return;
+  }
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    if (
+      typeof input === "string" &&
+      input.startsWith("/api/") &&
+      !input.startsWith("/api/auth/")
+    ) {
+      return originalFetch(`${normalized}${input}`, init);
+    }
+    if (
+      input instanceof URL &&
+      input.origin === window.location.origin &&
+      input.pathname.startsWith("/api/") &&
+      !input.pathname.startsWith("/api/auth/")
+    ) {
+      return originalFetch(new URL(`${input.pathname}${input.search}`, normalized), init);
+    }
+    if (typeof Request !== "undefined" && input instanceof Request) {
+      const parsed = new URL(input.url, window.location.origin);
+      if (
+        parsed.origin === window.location.origin &&
+        parsed.pathname.startsWith("/api/") &&
+        !parsed.pathname.startsWith("/api/auth/")
+      ) {
+        return originalFetch(new Request(`${normalized}${parsed.pathname}${parsed.search}`, input), init);
+      }
+    }
+    return originalFetch(input, init);
+  };
+}
+
 export function isEmbeddedInHub(): boolean {
   if (typeof window === "undefined") return false;
   try {

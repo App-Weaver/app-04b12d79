@@ -72,7 +72,12 @@ import {
   isRunningStandalone,
   type BeforeInstallPromptEvent,
 } from "@/lib/pwa";
-import { createHubBridge, isEmbeddedInHub, type HubBridge } from "@/lib/hub-bridge";
+import {
+  createHubBridge,
+  hasHubApiBackend,
+  isEmbeddedInHub,
+  type HubBridge,
+} from "@/lib/hub-bridge";
 import { soundEngine } from "@/lib/sound";
 import {
   getOrCreatePlayerId,
@@ -297,7 +302,7 @@ export function LetterlineApp({
 
       // Bidirectional DB sync when online (works for both signed-in and guest players)
       const isOnline =
-        !isEmbeddedInHub() &&
+        hasHubApiBackend() &&
         (typeof navigator === "undefined" || navigator.onLine !== false);
       if ((sessionUser || activePlayerId) && isOnline) {
         setSyncStatus("syncing");
@@ -342,7 +347,7 @@ export function LetterlineApp({
   // Re-sync local solves to the database whenever the browser comes back online
   useEffect(() => {
     const handleOnline = () => {
-      if (isEmbeddedInHub()) return;
+      if (!hasHubApiBackend()) return;
       const activePlayerId = playerId || getOrCreatePlayerId();
       if (!sessionUser && !activePlayerId) return;
       const localSolves = loadSolves();
@@ -547,7 +552,7 @@ export function LetterlineApp({
         saveSolves(merged);
         const activePlayerId = playerId || getOrCreatePlayerId();
         const isOnline =
-          !isEmbeddedInHub() &&
+          hasHubApiBackend() &&
           (typeof navigator === "undefined" || navigator.onLine !== false);
         if ((sessionUser || activePlayerId) && isOnline) {
           void fetch("/api/progress", {
@@ -818,7 +823,7 @@ export function LetterlineApp({
 
   const handleAiClue = async () => {
     if (aiClue.loading || isDailyBlurred) return;
-    if (isEmbeddedInHub()) {
+    if (!hasHubApiBackend()) {
       setAiClue({
         loading: false,
         error: "AI clues are only available on the web version.",

@@ -2,10 +2,16 @@ import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const defaultHubApiBase = "https://app-04b12d79.vercel.app";
+const hubApiBase = (process.env.VITE_API_BASE ?? defaultHubApiBase).trim().replace(/\/+$/, "");
+
 export default defineConfig({
   root: resolve(__dirname, "src/hub"),
   base: "./",
   plugins: [react()],
+  define: {
+    __HUB_API_BASE__: JSON.stringify(hubApiBase),
+  },
   css: {
     postcss: resolve(__dirname, "postcss.config.mjs"),
   },
