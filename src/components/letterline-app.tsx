@@ -471,7 +471,12 @@ export function LetterlineApp({
       !solved &&
       (puzzle.mode === "daily" || puzzle.mode === "archive") &&
       puzzle.dateStr &&
-      !reportedInProgressDatesRef.current.has(puzzle.dateStr)
+      !reportedInProgressDatesRef.current.has(puzzle.dateStr) &&
+      !solves.some(
+        (s) =>
+          (s.mode === "daily" || s.mode === "archive") &&
+          s.dateStr === puzzle.dateStr,
+      )
     ) {
       reportedInProgressDatesRef.current.add(puzzle.dateStr);
       void hubBridgeRef.current?.reportProgress({
@@ -481,7 +486,7 @@ export function LetterlineApp({
         updatedAt: new Date().toISOString(),
       });
     }
-  }, [puzzle.id, puzzle.mode, puzzle.dateStr, state, elapsedSeconds, hintsUsed, solved, puzzleStarted]);
+  }, [puzzle.id, puzzle.mode, puzzle.dateStr, state, elapsedSeconds, hintsUsed, solved, puzzleStarted, solves]);
 
   const loadPuzzle = useCallback((nextPuzzle: Puzzle) => {
     setPuzzle(nextPuzzle);
