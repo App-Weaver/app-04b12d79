@@ -777,6 +777,10 @@ export function StatsDrawer({
       return;
     }
     onChangeDisplayName(trimmed);
+    if (isEmbeddedInHub()) {
+      setLbStatus("Name saved locally. Online leaderboards are only available on the web version.");
+      return;
+    }
     setLbSaving(true);
     setLbStatus(null);
 
