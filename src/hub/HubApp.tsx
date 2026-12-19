@@ -19,8 +19,14 @@ export function HubApp() {
 
   return (
     <HubNavigationProvider value={navigate}>
-      {pathname === "/auth" ? (
-        <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+      <LetterlineApp initialDateStr={initialDateStr} sessionUser={null} />
+      {pathname === "/auth" && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--background)]/95 p-8 text-center backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Local Play Mode"
+        >
           <h1 className="text-lg font-bold text-[var(--foreground)]">Local Play Mode</h1>
           <p className="max-w-sm text-sm text-[var(--muted)]">
             Cloud account sign-in is only available on the web version. Your solves, streaks, and
@@ -33,9 +39,7 @@ export function HubApp() {
           >
             Back to Letterline
           </button>
-        </main>
-      ) : (
-        <LetterlineApp initialDateStr={initialDateStr} sessionUser={null} />
+        </div>
       )}
     </HubNavigationProvider>
   );
