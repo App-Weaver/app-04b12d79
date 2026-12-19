@@ -29,17 +29,19 @@ export interface HubBridge {
 }
 
 let configuredHubApiBase = "";
+let isHubStaticBundle = false;
 
 export function getHubApiBase(): string {
   return configuredHubApiBase;
 }
 
 export function hasHubApiBackend(): boolean {
-  return !isEmbeddedInHub() || configuredHubApiBase.length > 0;
+  return (!isHubStaticBundle && !isEmbeddedInHub()) || configuredHubApiBase.length > 0;
 }
 
 export function installHubApiFetch(apiBase: string): void {
   const normalized = apiBase.trim().replace(/\/+$/, "");
+  isHubStaticBundle = true;
   configuredHubApiBase = normalized;
   if (!normalized || typeof window === "undefined" || typeof window.fetch !== "function") {
     return;
