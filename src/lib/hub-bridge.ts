@@ -9,6 +9,7 @@ export type LifecycleEventType = "pause" | "resume";
 
 export interface Entitlements {
   adFree: boolean;
+  isNativeHub: boolean;
 }
 
 export interface RewardedAdResult {
@@ -16,16 +17,12 @@ export interface RewardedAdResult {
   reason?: "completed" | "dismissed" | "unavailable" | "offline" | "timeout";
 }
 
-export interface BreakPointResult {
-  shown: boolean;
-}
-
 export interface HubBridge {
   readonly isEmbedded: boolean;
   getEntitlements(): Promise<Entitlements>;
   isRewardedAdReady(placement: RewardedPlacement): Promise<boolean>;
   requestRewardedAd(placement: RewardedPlacement): Promise<RewardedAdResult>;
-  notifyBreakPoint(reason: BreakPointReason): Promise<BreakPointResult>;
+  notifyBreakPoint(reason: BreakPointReason): Promise<void>;
   exitToHub(): void;
   onLifecycle(listener: (event: LifecycleEventType) => void): () => void;
   destroy(): void;
@@ -48,10 +45,10 @@ export function createHubBridge(): HubBridge {
   if (!embedded) {
     return {
       isEmbedded: false,
-      getEntitlements: () => Promise.resolve({ adFree: false }),
+      getEntitlements: () => Promise.resolve({ adFree: false, isNativeHub: false }),
       isRewardedAdReady: () => Promise.resolve(false),
       requestRewardedAd: () => Promise.resolve({ granted: false, reason: "unavailable" }),
-      notifyBreakPoint: () => Promise.resolve({ shown: false }),
+      notifyBreakPoint: () => Promise.resolve(),
       exitToHub: () => {},
       onLifecycle(listener) {
         lifecycleListeners.add(listener);
@@ -87,10 +84,14 @@ export function createHubBridge(): HubBridge {
       return;
     }
 
-    if (data.channel === HUB_BRIDGE_CHANNEL && typeof data.requestId === "string") {
-      const entry = pending.get(data.requestId);
+    if (
+      data.channel === HUB_BRIDGE_CHANNEL &&
+      data.type === "response" &&
+      typeof data.id === "string"
+    ) {
+      const entry = pending.get(data.id);
       if (!entry) return;
-      pending.delete(data.requestId);
+      pending.delete(data.id);
       window.clearTimeout(entry.timer);
       if (data.ok === true) {
         entry.resolve(data.result);
@@ -102,15 +103,15 @@ export function createHubBridge(): HubBridge {
 
   window.addEventListener("message", handleMessage);
 
-  function call<T>(type: string, payload?: unknown, timeoutMs = 30_000): Promise<T> {
-    const requestId = `hub_${Date.now()}_${++seq}`;
+  function call<T>(method: string, params?: Record<string, unknown>, timeoutMs = 30_000): Promise<T> {
+    const id = `hub_${Date.now()}_${++seq}`;
     return new Promise<T>((resolve, reject) => {
       const timer = window.setTimeout(() => {
-        pending.delete(requestId);
-        reject(new Error(`Hub bridge timeout for ${type}`));
+        pending.delete(id);
+        reject(new Error(`Hub bridge timeout for ${method}`));
       }, timeoutMs);
 
-      pending.set(requestId, {
+      pending.set(id, {
         resolve: (value) => resolve(value as T),
         reject,
         timer,
@@ -119,9 +120,10 @@ export function createHubBridge(): HubBridge {
       window.parent.postMessage(
         {
           channel: HUB_BRIDGE_CHANNEL,
-          requestId,
-          type,
-          ...(payload !== undefined ? { payload } : {}),
+          type: "request",
+          id,
+          method,
+          ...(params !== undefined ? { params } : {}),
         },
         targetOrigin,
       );
@@ -137,7 +139,7 @@ export function createHubBridge(): HubBridge {
         granted: false,
         reason: "timeout",
       })),
-    notifyBreakPoint: (reason) => call<BreakPointResult>("notifyBreakPoint", { reason }),
+    notifyBreakPoint: (reason) => call<void>("notifyBreakPoint", { reason }),
     exitToHub: () => {
       void call("exitToHub").catch(() => {});
     },
