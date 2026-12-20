@@ -15,12 +15,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Letterline — Daily Logic Word-Path Puzzle",
+  title: "Inkplot — Daily Logic Word-Path Puzzle",
   description:
     "Trace one unbroken orthogonal path from START to END using row and column rim counts to uncover the hidden phrase. Pure logic, zero guessing.",
   appleWebApp: {
     capable: true,
-    title: "Letterline",
+    title: "Inkplot",
     statusBarStyle: "default",
   },
 };

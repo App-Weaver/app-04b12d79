@@ -121,7 +121,7 @@ export function VictorySheet({
   async function handleShare() {
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: "Letterline", text: shareText });
+        await navigator.share({ title: "Inkplot", text: shareText });
         return;
       } catch {
         // Fallback to clipboard if user cancels or share fails
@@ -1582,7 +1582,7 @@ export function SettingsDrawer({
               <p className="animate-notice-in mt-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-[11px] leading-snug text-[var(--muted)]">
                 {isIos
                   ? 'In Safari, tap the Share button at the bottom of the screen, then select "Add to Home Screen".'
-                  : 'Open your browser menu (⋮ or address bar icon) and select "Install Letterline" or "Add to Home Screen".'}
+                  : 'Open your browser menu (⋮ or address bar icon) and select "Install Inkplot" or "Add to Home Screen".'}
               </p>
             )}
           </div>
@@ -1661,7 +1661,7 @@ export function InstallPromptModal({
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
       role="dialog"
       aria-modal="true"
-      aria-label="Install Letterline app"
+      aria-label="Install Inkplot app"
       onClick={onDismiss}
     >
       <div
@@ -1678,7 +1678,7 @@ export function InstallPromptModal({
                 {totalSolved} Puzzles Solved
               </span>
               <h2 className="mt-0.5 text-base font-extrabold text-[var(--foreground)]">
-                Install Letterline?
+                Install Inkplot?
               </h2>
             </div>
           </div>
@@ -1693,7 +1693,7 @@ export function InstallPromptModal({
         </div>
 
         <p className="mb-4 text-xs leading-relaxed text-[var(--muted)]">
-          Add Letterline to your home screen or desktop for a cleaner,
+          Add Inkplot to your home screen or desktop for a cleaner,
           full-screen board and instant one-tap launch — no browser bars in the
           way.
         </p>
@@ -1702,7 +1702,7 @@ export function InstallPromptModal({
           <div className="animate-notice-in mb-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3 text-xs leading-snug text-[var(--foreground)]">
             {isIos
               ? 'Tap the Share button in Safari, then choose "Add to Home Screen" and tap Add.'
-              : 'Open your browser menu (⋮ or install icon in the address bar) and choose "Install Letterline" or "Add to Home Screen".'}
+              : 'Open your browser menu (⋮ or install icon in the address bar) and choose "Install Inkplot" or "Add to Home Screen".'}
           </div>
         )}
 
@@ -1716,7 +1716,7 @@ export function InstallPromptModal({
             <span>
               {showManualSteps && !canPromptInstall
                 ? "Got It"
-                : "Install Letterline"}
+                : "Install Inkplot"}
             </span>
           </button>
           <button
@@ -1738,7 +1738,7 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 sm:items-center"
       role="dialog"
       aria-modal="true"
-      aria-label="How to play Letterline"
+      aria-label="How to play Inkplot"
       onClick={onClose}
     >
       <div
@@ -1747,7 +1747,7 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-extrabold text-[var(--foreground)]">
-            How to Play Letterline
+            How to Play Inkplot
           </h2>
           <button
             type="button"

@@ -156,7 +156,7 @@ export function computeMetaStats(
     {
       id: "first-ink",
       title: "First Ink",
-      subtitle: "Solve your first Letterline",
+      subtitle: "Solve your first Inkplot",
       stampIcon: "✦",
       target: 1,
       current: Math.min(totalSolved, 1),
@@ -501,10 +501,10 @@ export function buildShareCard(
 
   const header =
     puzzle.mode === "holiday"
-      ? `Letterline Holiday Event · ${tierLabel}`
+      ? `Inkplot Holiday Event · ${tierLabel}`
       : puzzle.mode === "unlimited"
-        ? `Letterline · ${tierLabel} (Practice)`
-        : `Letterline ${puzzle.dateStr ?? ""} · ${tierLabel}`;
+        ? `Inkplot · ${tierLabel} (Practice)`
+        : `Inkplot ${puzzle.dateStr ?? ""} · ${tierLabel}`;
 
   const gridLines: string[] = [];
   for (let r = 0; r < puzzle.size; r++) {

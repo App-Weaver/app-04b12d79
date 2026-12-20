@@ -434,7 +434,7 @@ export function LetterlineBoard({
           ref={gridRef}
           role="grid"
           tabIndex={0}
-          aria-label={`Letterline ${puzzle.size} by ${puzzle.size} puzzle grid. Drag orthogonally to connect letters, tap to cross out decoys, or use arrow keys with Shift to trace.`}
+          aria-label={`Inkplot ${puzzle.size} by ${puzzle.size} puzzle grid. Drag orthogonally to connect letters, tap to cross out decoys, or use arrow keys with Shift to trace.`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}

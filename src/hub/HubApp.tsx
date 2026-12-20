@@ -107,8 +107,8 @@ export function HubApp() {
           </h1>
           <p className="max-w-sm text-sm text-[var(--muted)]">
             {sessionUser
-              ? "Your Game Hub account is automatically syncing your Letterline solves and streaks. Manage your account from the Game Hub lobby."
-              : "Sign in from the Game Hub lobby to sync your Letterline solves and streaks across devices."}
+              ? "Your Game Hub account is automatically syncing your Inkplot solves and streaks. Manage your account from the Game Hub lobby."
+              : "Sign in from the Game Hub lobby to sync your Inkplot solves and streaks across devices."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             {embedded && (
@@ -126,7 +126,7 @@ export function HubApp() {
               onClick={() => navigate("/")}
               className="min-h-[40px] rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-bold text-[var(--primary-ink)] transition hover:opacity-90"
             >
-              Back to Letterline
+              Back to Inkplot
             </button>
           </div>
         </div>

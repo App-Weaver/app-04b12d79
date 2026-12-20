@@ -16,7 +16,7 @@ export default async function AuthPage({ searchParams }: PageProps<"/auth">) {
         href="/"
         className="text-xs font-semibold text-[var(--muted)] transition hover:text-[var(--foreground)] hover:underline"
       >
-        ← Back to Letterline
+        ← Back to Inkplot
       </Link>
       <AuthForm
         configured={isNeonAuthConfigured()}
