@@ -80,7 +80,7 @@ import {
 } from "@/lib/hub-bridge";
 import {
   buildDailyProgressReports,
-  buildDayProgressReport,
+  buildDayProgressReports,
 } from "@/lib/hub-progress";
 import { soundEngine } from "@/lib/sound";
 import {
@@ -184,7 +184,7 @@ export function LetterlineApp({
   const hydratedRef = useRef(false);
   const hadSavedInstallTargetRef = useRef(false);
   const hubBridgeRef = useRef<HubBridge | null>(null);
-  const reportedInProgressDatesRef = useRef<Set<string>>(new Set());
+  const reportedInProgressPuzzlesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const bridge = createHubBridge();
@@ -466,27 +466,30 @@ export function LetterlineApp({
       started: puzzleStarted,
       updatedAt: Date.now(),
     });
+    const dailyKey = `${puzzle.dateStr}:${puzzle.tier}`;
     if (
       puzzleStarted &&
       !solved &&
       (puzzle.mode === "daily" || puzzle.mode === "archive") &&
       puzzle.dateStr &&
-      !reportedInProgressDatesRef.current.has(puzzle.dateStr) &&
+      !reportedInProgressPuzzlesRef.current.has(dailyKey) &&
       !solves.some(
         (s) =>
           (s.mode === "daily" || s.mode === "archive") &&
-          s.dateStr === puzzle.dateStr,
+          s.dateStr === puzzle.dateStr &&
+          s.tier === puzzle.tier,
       )
     ) {
-      reportedInProgressDatesRef.current.add(puzzle.dateStr);
+      reportedInProgressPuzzlesRef.current.add(dailyKey);
       void hubBridgeRef.current?.reportProgress({
         date: puzzle.dateStr,
+        puzzleId: puzzle.tier,
         status: "in-progress",
         summaryNote: "In progress",
         updatedAt: new Date().toISOString(),
       });
     }
-  }, [puzzle.id, puzzle.mode, puzzle.dateStr, state, elapsedSeconds, hintsUsed, solved, puzzleStarted, solves]);
+  }, [puzzle.id, puzzle.mode, puzzle.dateStr, puzzle.tier, state, elapsedSeconds, hintsUsed, solved, puzzleStarted, solves]);
 
   const loadPuzzle = useCallback((nextPuzzle: Puzzle) => {
     setPuzzle(nextPuzzle);
@@ -592,9 +595,10 @@ export function LetterlineApp({
           (puzzle.mode === "daily" || puzzle.mode === "archive") &&
           puzzle.dateStr
         ) {
-          const dayReport = buildDayProgressReport(puzzle.dateStr, merged);
-          if (dayReport) {
-            void hubBridgeRef.current?.reportProgress(dayReport);
+          const tierReport = buildDayProgressReports(puzzle.dateStr, [...merged, record])
+            .find((report) => report.puzzleId === puzzle.tier);
+          if (tierReport) {
+            void hubBridgeRef.current?.reportProgress(tierReport);
           }
         }
         const activePlayerId = playerId || getOrCreatePlayerId();
