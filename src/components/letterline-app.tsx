@@ -1384,9 +1384,9 @@ export function LetterlineApp({
       </nav>
 
       {/* Main Workspace: Single-column on Mobile, Two-Column Editorial Desk on Desktop */}
-      <div className="my-2.5 flex flex-1 flex-col lg:my-auto lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-center lg:gap-8 lg:py-6 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-10 2xl:grid-cols-[minmax(0,1fr)_25rem] 2xl:gap-14 2xl:py-8">
+      <div className="my-2.5 flex flex-1 flex-col lg:my-0 lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-8 lg:pt-6 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-10 2xl:grid-cols-[minmax(0,1fr)_25rem] 2xl:gap-14 2xl:pt-8">
         {/* Left Stage: Holiday Event Banner + Phrase Tray + Mobile Notices + Puzzle Board */}
-        <main className="flex flex-1 flex-col items-center justify-center gap-2.5 lg:gap-4 2xl:gap-5">
+        <main className="flex flex-1 flex-col items-center justify-center gap-2.5 lg:justify-start lg:gap-4 2xl:gap-5">
           {puzzle.mode === "holiday" && (
             <div className="animate-notice-in flex w-full items-center justify-between gap-2.5 rounded-2xl border border-[var(--primary)]/35 bg-gradient-to-r from-[var(--start-soft)]/80 via-[var(--surface)] to-[var(--primary-soft)]/80 px-3.5 py-2 shadow-xs lg:max-w-[34rem] xl:max-w-[38rem] 2xl:max-w-[44rem] 2xl:px-4 2xl:py-2.5">
               <div className="min-w-0 flex-1">
