@@ -22,6 +22,7 @@ export function HubTransferCard({ reports }: HubTransferCardProps) {
   if (isEmbeddedInHub() || reports.length === 0) {
     return null;
   }
+  const days = new Set(reports.map(({ date }) => date)).size;
 
   async function handleGenerate() {
     setLoading(true);
@@ -69,7 +70,7 @@ export function HubTransferCard({ reports }: HubTransferCardProps) {
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3">
       <div className="text-xs font-extrabold tracking-tight">Transfer to The Margin</div>
       <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-        Move your browser history ({reports.length} {reports.length === 1 ? "day" : "days"}) into
+        Move your browser history ({days} {days === 1 ? "day" : "days"}) into
         The Margin app without creating an account.
       </p>
 

@@ -1,5 +1,5 @@
 import type { SolveRecord } from "@/lib/letterline-db";
-import type { Tier } from "@/engine/types";
+import { TIER_ORDER, type Tier } from "../engine/types";
 
 export type GameProgressStatus = "unplayed" | "in-progress" | "solved";
 
@@ -13,18 +13,12 @@ export interface GameProgressMetrics {
 
 export interface GameProgressReport {
   date: string;
+  puzzleId?: string;
   status: GameProgressStatus;
   summaryNote?: string;
   metrics?: GameProgressMetrics;
   updatedAt: string;
 }
-
-const TIER_RANK: Record<Tier, number> = {
-  warmup: 1,
-  standard: 2,
-  challenge: 3,
-  genius: 4,
-};
 
 const TIER_LABEL: Record<Tier, string> = {
   warmup: "Warmup",
@@ -58,59 +52,43 @@ function getCutoffDateStr(days: number, referenceDate: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-export function buildDayProgressReport(
+export function buildDayProgressReports(
   dateStr: string,
   solves: SolveRecord[],
-): GameProgressReport | null {
-  if (!DATE_RE.test(dateStr)) return null;
+): GameProgressReport[] {
+  if (!DATE_RE.test(dateStr)) return [];
 
-  const daySolves = solves.filter(
-    (s) =>
-      (s.mode === "daily" || s.mode === "archive") &&
-      s.dateStr === dateStr,
-  );
-  if (daySolves.length === 0) return null;
-
-  let fastestSeconds = Number.POSITIVE_INFINITY;
-  let minHints = Number.POSITIVE_INFINITY;
-  let highestTier: Tier = daySolves[0]!.tier;
-  let latestSolvedAt = daySolves[0]!.solvedAt;
-  const solvedTiers = new Set<Tier>();
-
-  for (const s of daySolves) {
-    solvedTiers.add(s.tier);
-    if (s.solveSeconds < fastestSeconds) {
-      fastestSeconds = s.solveSeconds;
-    }
-    if (s.hintsUsed < minHints) {
-      minHints = s.hintsUsed;
-    }
-    if ((TIER_RANK[s.tier] ?? 0) > (TIER_RANK[highestTier] ?? 0)) {
-      highestTier = s.tier;
-    }
-    if (s.solvedAt > latestSolvedAt) {
-      latestSolvedAt = s.solvedAt;
-    }
+  const bestByTier = new Map<Tier, { seconds: number; hints: number; solvedAt: string }>();
+  for (const s of solves) {
+    if ((s.mode !== "daily" && s.mode !== "archive") || s.dateStr !== dateStr) continue;
+    const best = bestByTier.get(s.tier);
+    const seconds = Number.isFinite(s.solveSeconds) ? s.solveSeconds : Infinity;
+    const hints = Number.isFinite(s.hintsUsed) ? s.hintsUsed : Infinity;
+    bestByTier.set(s.tier, {
+      seconds: Math.min(best?.seconds ?? Infinity, seconds),
+      hints: Math.min(best?.hints ?? Infinity, hints),
+      solvedAt: best && best.solvedAt > s.solvedAt ? best.solvedAt : s.solvedAt,
+    });
   }
 
-  const bestSec = Number.isFinite(fastestSeconds) ? fastestSeconds : 0;
-  const bestHints = Number.isFinite(minHints) ? minHints : 0;
-  const tierCount = solvedTiers.size;
-  const duration = formatDurationNote(bestSec);
-  const summaryNote =
-    tierCount > 1 ? `${tierCount}/4 · ${duration}` : duration;
-
-  return {
-    date: dateStr,
-    status: "solved",
-    summaryNote,
-    metrics: {
-      solveSeconds: bestSec,
-      hintsUsed: bestHints,
-      medal: bestHints === 0 ? `${TIER_LABEL[highestTier]} · Flawless` : TIER_LABEL[highestTier],
-    },
-    updatedAt: latestSolvedAt,
-  };
+  return TIER_ORDER.flatMap((tier): GameProgressReport[] => {
+    const best = bestByTier.get(tier);
+    if (!best) return [];
+    const solveSeconds = Number.isFinite(best.seconds) ? best.seconds : 0;
+    const hintsUsed = Number.isFinite(best.hints) ? best.hints : 0;
+    return [{
+      date: dateStr,
+      puzzleId: tier,
+      status: "solved",
+      summaryNote: formatDurationNote(solveSeconds),
+      metrics: {
+        solveSeconds,
+        hintsUsed,
+        medal: hintsUsed === 0 ? `${TIER_LABEL[tier]} · Flawless` : TIER_LABEL[tier],
+      },
+      updatedAt: best.solvedAt,
+    }];
+  });
 }
 
 export function buildDailyProgressReports(
@@ -122,7 +100,7 @@ export function buildDailyProgressReports(
   // Allow 1 day of timezone slack beyond UTC so local dates are never clipped.
   const cutoff = getCutoffDateStr(days + 1, referenceDate);
 
-  const dates = new Set<string>();
+  const solvesByDate = new Map<string, SolveRecord[]>();
   for (const s of solves) {
     if (
       (s.mode === "daily" || s.mode === "archive") &&
@@ -130,16 +108,16 @@ export function buildDailyProgressReports(
       DATE_RE.test(s.dateStr) &&
       s.dateStr >= cutoff
     ) {
-      dates.add(s.dateStr);
+      const daySolves = solvesByDate.get(s.dateStr);
+      if (daySolves) {
+        daySolves.push(s);
+      } else {
+        solvesByDate.set(s.dateStr, [s]);
+      }
     }
   }
 
-  const reports: GameProgressReport[] = [];
-  for (const dateStr of Array.from(dates).sort((a, b) => b.localeCompare(a))) {
-    const report = buildDayProgressReport(dateStr, solves);
-    if (report) {
-      reports.push(report);
-    }
-  }
-  return reports;
+  return [...solvesByDate.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .flatMap(([dateStr, daySolves]) => buildDayProgressReports(dateStr, daySolves));
 }

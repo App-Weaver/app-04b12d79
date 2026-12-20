@@ -5,7 +5,8 @@ import type { GameProgressMetrics, GameProgressReport } from "@/lib/hub-bridge";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 6;
-const MAX_REPORTS = 60;
+const MAX_DAYS = 60;
+const MAX_REQUEST_REPORTS = 1024;
 const TTL_MINUTES = 10;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CODE_RE = /^[A-Z0-9]{6}$/;
@@ -106,6 +107,7 @@ function sanitizeReport(raw: unknown): GameProgressReport | null {
   if (!DATE_RE.test(date)) return null;
   const status = obj.status;
   if (status !== "unplayed" && status !== "in-progress" && status !== "solved") return null;
+  const puzzleId = typeof obj.puzzleId === "string" ? obj.puzzleId.trim().slice(0, 64) : "";
   const summaryNote =
     typeof obj.summaryNote === "string" && obj.summaryNote.trim().length > 0
       ? obj.summaryNote.trim().slice(0, 64)
@@ -118,6 +120,7 @@ function sanitizeReport(raw: unknown): GameProgressReport | null {
 
   return {
     date,
+    ...(puzzleId ? { puzzleId } : {}),
     status,
     ...(summaryNote ? { summaryNote } : {}),
     ...(metrics ? { metrics } : {}),
@@ -134,25 +137,34 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let body: { reports?: unknown };
+  let body: { reports?: unknown } | null;
   try {
-    body = (await req.json()) as { reports?: unknown };
+    body = (await req.json()) as { reports?: unknown } | null;
   } catch {
     return NextResponse.json({ ok: false, reason: "invalid_json" }, { status: 400 });
   }
 
-  if (!Array.isArray(body.reports)) {
+  if (!Array.isArray(body?.reports)) {
     return NextResponse.json({ ok: false, reason: "missing_reports" }, { status: 400 });
   }
 
-  const reports = body.reports
-    .slice(0, MAX_REPORTS)
+  if (body.reports.length > MAX_REQUEST_REPORTS) {
+    return NextResponse.json({ ok: false, reason: "too_many_reports" }, { status: 413 });
+  }
+
+  const validReports = body.reports
     .map(sanitizeReport)
     .filter((r): r is GameProgressReport => r !== null);
-
-  if (reports.length === 0) {
+  if (validReports.length === 0) {
     return NextResponse.json({ ok: false, reason: "empty_reports" }, { status: 400 });
   }
+
+  const recentDates = new Set(
+    [...new Set(validReports.map(({ date }) => date))]
+      .sort((a, b) => b.localeCompare(a))
+      .slice(0, MAX_DAYS),
+  );
+  const reports = validReports.filter(({ date }) => recentDates.has(date));
 
   try {
     await ensureTransferSchema();
