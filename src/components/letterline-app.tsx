@@ -1111,7 +1111,7 @@ export function LetterlineApp({
           </div>
           <div>
             <h1 className="text-base leading-none font-extrabold tracking-tight text-[var(--foreground)] sm:text-lg lg:text-xl">
-              Letterline
+              Inkplot
             </h1>
             <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)] lg:text-xs">
               {puzzle.mode === "holiday"

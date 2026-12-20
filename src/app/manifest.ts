@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Letterline — Daily Logic Word-Path Puzzle",
-    short_name: "Letterline",
+    name: "Inkplot — Daily Logic Word-Path Puzzle",
+    short_name: "Inkplot",
     description:
       "Pure-logic daily word-path puzzle. Trace one unbroken path from START to END matching row and column rim counts.",
     id: "/",
