@@ -169,7 +169,7 @@ export function VictorySheet({
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl 2xl:max-w-lg 2xl:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between">
@@ -528,7 +528,7 @@ export function ArchiveDrawer({
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl 2xl:max-w-xl 2xl:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -855,7 +855,7 @@ export function StatsDrawer({
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up flex h-full max-h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-[var(--surface)] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:border sm:border-[var(--border)] sm:p-5"
+        className="animate-sheet-up flex h-full max-h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-[var(--surface)] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:border sm:border-[var(--border)] sm:p-5 2xl:max-w-xl 2xl:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex shrink-0 items-center justify-between">
@@ -1466,7 +1466,7 @@ export function SettingsDrawer({
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl 2xl:max-w-lg 2xl:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -1665,7 +1665,7 @@ export function InstallPromptModal({
       onClick={onDismiss}
     >
       <div
-        className="animate-sheet-up w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl 2xl:max-w-md 2xl:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-2">
@@ -1742,7 +1742,7 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl 2xl:max-w-xl 2xl:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
@@ -1874,7 +1874,7 @@ export function HolidayEventDrawer({
     >
       <div
         data-holiday="true"
-        className="animate-sheet-up flex max-h-[88dvh] w-full max-w-md flex-col rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up flex max-h-[88dvh] w-full max-w-md flex-col rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl 2xl:max-w-lg 2xl:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-2">

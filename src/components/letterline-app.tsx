@@ -1102,9 +1102,9 @@ export function LetterlineApp({
   }, []);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-between px-3 pt-2.5 pb-4 sm:px-4 sm:pt-4 lg:max-w-5xl lg:justify-start lg:px-8 lg:py-6">
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-between px-3 pt-2.5 pb-4 sm:px-4 sm:pt-4 lg:max-w-5xl lg:justify-start lg:px-8 lg:py-6 xl:max-w-6xl xl:px-10 2xl:max-w-[90rem] 2xl:px-12 2xl:py-8 min-[2560px]:max-w-[96rem]">
       {/* Compact Editorial Top Bar (expands into full desktop header on lg+) */}
-      <header className="flex items-center justify-between gap-2 lg:border-b lg:border-[var(--border)] lg:pb-4">
+      <header className="flex items-center justify-between gap-2 lg:border-b lg:border-[var(--border)] lg:pb-4 2xl:pb-5">
         <div className="flex items-center gap-2 lg:gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)] font-mono text-base font-extrabold text-[var(--primary-ink)] shadow-xs lg:h-10 lg:w-10 lg:text-lg">
             L
@@ -1384,11 +1384,11 @@ export function LetterlineApp({
       </nav>
 
       {/* Main Workspace: Single-column on Mobile, Two-Column Editorial Desk on Desktop */}
-      <div className="my-2.5 flex flex-1 flex-col lg:my-0 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-8 lg:pt-6">
+      <div className="my-2.5 flex flex-1 flex-col lg:my-auto lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-center lg:gap-8 lg:py-6 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-10 2xl:grid-cols-[minmax(0,1fr)_25rem] 2xl:gap-14 2xl:py-8">
         {/* Left Stage: Holiday Event Banner + Phrase Tray + Mobile Notices + Puzzle Board */}
-        <main className="flex flex-1 flex-col items-center justify-center gap-2.5 lg:gap-4">
+        <main className="flex flex-1 flex-col items-center justify-center gap-2.5 lg:gap-4 2xl:gap-5">
           {puzzle.mode === "holiday" && (
-            <div className="animate-notice-in flex w-full items-center justify-between gap-2.5 rounded-2xl border border-[var(--primary)]/35 bg-gradient-to-r from-[var(--start-soft)]/80 via-[var(--surface)] to-[var(--primary-soft)]/80 px-3.5 py-2 shadow-xs lg:max-w-[540px]">
+            <div className="animate-notice-in flex w-full items-center justify-between gap-2.5 rounded-2xl border border-[var(--primary)]/35 bg-gradient-to-r from-[var(--start-soft)]/80 via-[var(--surface)] to-[var(--primary-soft)]/80 px-3.5 py-2 shadow-xs lg:max-w-[34rem] xl:max-w-[38rem] 2xl:max-w-[44rem] 2xl:px-4 2xl:py-2.5">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--foreground)]">
                   <Gift className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
@@ -1421,7 +1421,7 @@ export function LetterlineApp({
             </div>
           )}
 
-          <div className="w-full lg:max-w-[540px]">
+          <div className="w-full lg:max-w-[34rem] xl:max-w-[38rem] 2xl:max-w-[44rem]">
             <PhraseTray
               tray={tray}
               wordLengths={puzzle.wordLengths}
@@ -1526,7 +1526,7 @@ export function LetterlineApp({
                 aria-label="Start daily puzzle"
                 className="animate-sheet-in absolute inset-0 z-10 flex items-center justify-center p-4"
               >
-                <div className="flex w-full max-w-[270px] flex-col items-center rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)]/92 px-5 py-5 text-center shadow-lg backdrop-blur-sm">
+                <div className="flex w-full max-w-[270px] flex-col items-center rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)]/92 px-5 py-5 text-center shadow-lg backdrop-blur-sm lg:max-w-[20rem] 2xl:max-w-[22rem] 2xl:px-6 2xl:py-6">
                   <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--primary)] uppercase">
                     {puzzle.mode === "archive"
                       ? `Archive · ${puzzle.dateStr}`
@@ -1556,7 +1556,7 @@ export function LetterlineApp({
         {/* Right Desktop Control Rail (lg+ only) */}
         <aside
           aria-label="Desktop puzzle controls and stats"
-          className="hidden lg:flex lg:flex-col lg:gap-4"
+          className="hidden lg:flex lg:flex-col lg:gap-4 2xl:gap-5"
         >
           {/* Difficulty Tier Selector Card */}
           <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-[0_1px_2px_rgba(28,27,24,0.05)]">

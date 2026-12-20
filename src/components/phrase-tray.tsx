@@ -39,7 +39,7 @@ export function PhraseTray({
   return (
     <section
       aria-label="Hidden phrase progress"
-      className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(28,27,24,0.05)] transition-colors"
+      className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(28,27,24,0.05)] transition-colors 2xl:px-5 2xl:py-3.5"
     >
       <div className="mb-2 flex items-center justify-between text-[11px] font-medium tracking-wide text-[var(--muted)]">
         <span className="uppercase">
@@ -95,8 +95,8 @@ export function PhraseTray({
                   key={slot.globalIdx}
                   className={`inline-flex items-end justify-center border-b-2 pb-0.5 font-mono leading-none font-extrabold transition-all duration-150 ${
                     compact
-                      ? "h-6 w-4 text-sm sm:h-7 sm:w-5 sm:text-base"
-                      : "h-7 w-5 text-base sm:h-8 sm:w-6 sm:text-lg"
+                      ? "h-6 w-4 text-sm sm:h-7 sm:w-5 sm:text-base 2xl:h-8 2xl:w-6 2xl:text-lg"
+                      : "h-7 w-5 text-base sm:h-8 sm:w-6 sm:text-lg 2xl:h-9 2xl:w-7 2xl:text-xl"
                   } ${blankStyle} ${slot.letter ? "animate-pop-spring" : ""}`}
                 >
                   {slot.letter ?? "\u00A0"}

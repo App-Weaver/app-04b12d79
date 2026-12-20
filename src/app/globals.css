@@ -192,6 +192,25 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Proportional root scaling for large desktop, QHD, and 4K displays (e.g. 3840x2160) */
+@media (min-width: 1920px) and (min-height: 1000px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 2560px) and (min-height: 1200px) {
+  html {
+    font-size: 19px;
+  }
+}
+
+@media (min-width: 3200px) and (min-height: 1600px) {
+  html {
+    font-size: 22px;
+  }
+}
+
 @keyframes notice-in {
   from {
     opacity: 0;

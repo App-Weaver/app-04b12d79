@@ -325,27 +325,31 @@ export function LetterlineBoard({
     puzzle.size === 4 ? 32 : puzzle.size === 5 ? 30 : puzzle.size === 6 ? 28 : 26;
   const letterSizeClass =
     puzzle.size === 4
-      ? "text-2xl sm:text-3xl lg:text-4xl"
+      ? "text-2xl sm:text-3xl lg:text-4xl 2xl:text-5xl"
       : puzzle.size === 5
-        ? "text-xl sm:text-2xl lg:text-3xl"
+        ? "text-xl sm:text-2xl lg:text-3xl 2xl:text-4xl"
         : puzzle.size === 6
-          ? "text-lg sm:text-xl lg:text-2xl"
-          : "text-base sm:text-lg lg:text-xl";
-  const gridGapClass = puzzle.size >= 7 ? "gap-1 lg:gap-1.5" : "gap-1.5 lg:gap-2";
-  const tileRadiusClass = puzzle.size >= 7 ? "rounded-lg lg:rounded-xl" : "rounded-xl lg:rounded-2xl";
+          ? "text-lg sm:text-xl lg:text-2xl 2xl:text-3xl"
+          : "text-base sm:text-lg lg:text-xl 2xl:text-2xl";
+  const gridGapClass =
+    puzzle.size >= 7 ? "gap-1 lg:gap-1.5 2xl:gap-2" : "gap-1.5 lg:gap-2 2xl:gap-2.5";
+  const tileRadiusClass =
+    puzzle.size >= 7
+      ? "rounded-lg lg:rounded-xl 2xl:rounded-2xl"
+      : "rounded-xl lg:rounded-2xl";
 
   return (
     <div
       onAnimationEnd={() => setIsShaking(false)}
-      className={`mx-auto w-full max-w-[400px] select-none lg:max-w-[500px] ${
+      className={`mx-auto w-full max-w-[400px] select-none [--rim-col:2.1rem] lg:max-w-[min(32rem,62dvh)] lg:[--rim-col:2.4rem] xl:max-w-[min(36rem,64dvh)] 2xl:max-w-[min(42rem,66dvh)] 2xl:[--rim-col:2.75rem] ${
         isShaking ? "animate-micro-shake" : ""
       }`}
     >
       {/* Column Rim Row */}
       <div
-        className="mb-1.5 grid items-center gap-1.5"
+        className="mb-1.5 grid items-center gap-1.5 2xl:mb-2 2xl:gap-2"
         style={{
-          gridTemplateColumns: `2.1rem repeat(${puzzle.size}, minmax(0, 1fr))`,
+          gridTemplateColumns: `var(--rim-col) repeat(${puzzle.size}, minmax(0, 1fr))`,
         }}
       >
         <div aria-hidden="true" />
@@ -370,7 +374,7 @@ export function LetterlineBoard({
                   : `Column ${c + 1}: ${col.active}/${col.target} path tiles`
               }
               aria-label={`Column ${c + 1} target ${col.target}, active ${col.active}`}
-              className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg font-mono text-sm transition-all sm:h-9 sm:w-9 sm:text-base ${getRimClasses(
+              className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg font-mono text-sm transition-all sm:h-9 sm:w-9 sm:text-base 2xl:h-11 2xl:w-11 2xl:rounded-xl 2xl:text-lg ${getRimClasses(
                 col,
                 hintColSet.has(c),
               )}`}
@@ -383,14 +387,14 @@ export function LetterlineBoard({
 
       {/* Main Board Area: Left Row Rims + Interactive Grid */}
       <div
-        className="grid items-stretch gap-1.5"
+        className="grid items-stretch gap-1.5 2xl:gap-2"
         style={{
-          gridTemplateColumns: `2.1rem minmax(0, 1fr)`,
+          gridTemplateColumns: `var(--rim-col) minmax(0, 1fr)`,
         }}
       >
         {/* Row Rim Column */}
         <div
-          className="grid items-center gap-1.5"
+          className="grid items-center gap-1.5 2xl:gap-2"
           style={{ gridTemplateRows: `repeat(${puzzle.size}, minmax(0, 1fr))` }}
         >
           {rimStatuses.rows.map((row, r) => {
@@ -414,7 +418,7 @@ export function LetterlineBoard({
                     : `Row ${r + 1}: ${row.active}/${row.target} path tiles`
                 }
                 aria-label={`Row ${r + 1} target ${row.target}, active ${row.active}`}
-                className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg font-mono text-sm transition-all sm:h-9 sm:w-9 sm:text-base ${getRimClasses(
+                className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg font-mono text-sm transition-all sm:h-9 sm:w-9 sm:text-base 2xl:h-11 2xl:w-11 2xl:rounded-xl 2xl:text-lg ${getRimClasses(
                   row,
                   hintRowSet.has(r),
                 )}`}

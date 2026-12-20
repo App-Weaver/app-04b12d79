@@ -545,7 +545,7 @@ export function VisualTutorialModal({
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up w-full max-w-sm touch-pan-y rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl"
+        className="animate-sheet-up w-full max-w-sm touch-pan-y rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl 2xl:max-w-md 2xl:p-6"
         onClick={(e) => e.stopPropagation()}
         onPointerDown={handleModalPointerDown}
         onPointerUp={handleModalPointerUp}
