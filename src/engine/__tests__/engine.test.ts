@@ -7,12 +7,29 @@ import {
   generatePuzzle,
   getAllPhrases,
   getDailyPuzzle,
+  getInitialDailyPuzzle,
   isPuzzleSolved,
   parsePhrase,
   TIER_CONFIG,
   type PlayerState,
   type Tier,
 } from "../index";
+
+describe("initial daily puzzle", () => {
+  const today = "2026-03-02";
+
+  it("opens the requested past day's warm-up in archive mode", () => {
+    expect(getInitialDailyPuzzle(today, "2026-02-28"))
+      .toEqual(getDailyPuzzle("2026-02-28", "warmup", "archive"));
+  });
+
+  it.each([null, "", today, "2026-03-03", "2026-02-30", "yesterday"])(
+    "opens today's daily when there is no valid past date (%s)",
+    (date) => {
+      expect(getInitialDailyPuzzle(today, date)).toEqual(getDailyPuzzle(today, "warmup"));
+    },
+  );
+});
 
 describe("Letterline Phrase Bank", () => {
   it("contains at least 150 unique curated phrases matching tier letter-count bounds", () => {
