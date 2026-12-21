@@ -33,6 +33,7 @@ import {
   getHolidayEventYear,
   getHolidayPuzzle,
   getHolidayPuzzleId,
+  getInitialDailyPuzzle,
   getLocalDateString,
   getUnlimitedPuzzle,
   HOLIDAY_PHRASES,
@@ -98,6 +99,7 @@ import {
 
 interface LetterlineAppProps {
   initialDateStr: string;
+  initialArchiveDate?: string | null;
   sessionUser: SessionUserInfo | null;
 }
 
@@ -122,11 +124,12 @@ function isPuzzleAlreadyStarted(
 
 export function LetterlineApp({
   initialDateStr,
+  initialArchiveDate,
   sessionUser,
 }: LetterlineAppProps) {
   const [todayDateStr, setTodayDateStr] = useState(initialDateStr);
   const [puzzle, setPuzzle] = useState<Puzzle>(() =>
-    getDailyPuzzle(initialDateStr, "warmup", "daily"),
+    getInitialDailyPuzzle(initialDateStr, initialArchiveDate),
   );
   const [state, setState] = useState<PlayerState>(EMPTY_STATE);
   const [history, setHistory] = useState<PlayerState[]>([]);
@@ -259,6 +262,13 @@ export function LetterlineApp({
       if (cancelled) return;
       const localToday = getLocalDateString(new Date());
       setTodayDateStr(localToday);
+      const initialPuzzle =
+        localToday === initialDateStr
+          ? puzzle
+          : getInitialDailyPuzzle(localToday, initialArchiveDate);
+      if (initialPuzzle !== puzzle) {
+        setPuzzle(initialPuzzle);
+      }
 
       const prefs = loadPrefs();
       setTheme(prefs.theme);
@@ -268,7 +278,7 @@ export function LetterlineApp({
       setDisplayName(prefs.displayName || sessionUser?.name || "");
       const activePlayerId = getOrCreatePlayerId();
       setPlayerId(activePlayerId);
-      if (!prefs.tutorialSeen) {
+      if (!prefs.tutorialSeen && initialPuzzle.mode !== "archive") {
         setFirstTimeTutorial(true);
         setModal("tutorial");
       }
@@ -285,15 +295,6 @@ export function LetterlineApp({
           prefs.installPromptTarget,
         ),
       );
-
-      // Load today's warm-up puzzle & restore in-progress state if present
-      const initialPuzzle =
-        localToday !== initialDateStr
-          ? getDailyPuzzle(localToday, "warmup", "daily")
-          : puzzle;
-      if (localToday !== initialDateStr) {
-        setPuzzle(initialPuzzle);
-      }
 
       const saved = loadBoardState(initialPuzzle.id);
       if (saved) {

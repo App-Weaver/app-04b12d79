@@ -15,6 +15,9 @@ export function HubApp() {
   const [pathname, setPathname] = useState("/");
   const [hubSession, setHubSession] = useState<HubAuthSession | null>(null);
   const initialDateStr = useMemo(() => getLocalDateString(new Date()), []);
+  const [initialArchiveDate] = useState(() =>
+    new URLSearchParams(window.location.search).get("archive"),
+  );
   const embedded = useMemo(() => isEmbeddedInHub(), []);
   const [authResolved, setAuthResolved] = useState(!embedded);
   const backButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -92,6 +95,7 @@ export function HubApp() {
         <LetterlineApp
           key={sessionUser?.id ?? "guest"}
           initialDateStr={initialDateStr}
+          initialArchiveDate={initialArchiveDate}
           sessionUser={sessionUser}
         />
       </div>

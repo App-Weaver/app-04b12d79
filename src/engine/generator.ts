@@ -325,6 +325,16 @@ export function getDailyPuzzle(
   });
 }
 
+export function getInitialDailyPuzzle(today: string, archiveDate?: string | null): Puzzle {
+  if (archiveDate && archiveDate < today && /^\d{4}-\d{2}-\d{2}$/.test(archiveDate)) {
+    const parsed = new Date(`${archiveDate}T00:00:00Z`);
+    if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === archiveDate) {
+      return getDailyPuzzle(archiveDate, "warmup", "archive");
+    }
+  }
+  return getDailyPuzzle(today, "warmup", "daily");
+}
+
 export function getUnlimitedPuzzle(
   tier: Tier,
   nonce?: string,
