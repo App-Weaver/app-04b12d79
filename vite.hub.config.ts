@@ -22,10 +22,10 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        "@": resolve(__dirname, "src"),
         "next/link": resolve(__dirname, "src/hub/next-link-shim.tsx"),
         "next/navigation": resolve(__dirname, "src/hub/next-navigation-shim.ts"),
         "@/lib/auth/client": resolve(__dirname, "src/hub/auth-client-shim.ts"),
+        "@": resolve(__dirname, "src"),
       },
     },
     build: {
